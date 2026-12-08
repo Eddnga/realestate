@@ -140,16 +140,17 @@ class DemoSeeder extends Seeder
 
             // Repairs in different states
             $repairs = [
-                ['SUN-B1', 'Water pump not working', 'plumbing', 'high', 'awaiting_approval', 750000],
-                ['KIJ-2', 'Broken window latch', 'security', 'medium', 'in_progress', 0],
-                ['SUN-A4', 'Kitchen sink leaking', 'plumbing', 'medium', 'assigned', 0],
-                ['SUN-A2', 'Corridor bulb blown', 'electrical', 'low', 'closed', 35000],
+                ['SUN-B1', 'Water pump not working', 'plumbing', 'high', 'awaiting_approval', 750000, 'No water on the second floor since Friday morning. The pump makes a noise but nothing comes up.'],
+                ['KIJ-2', 'Broken window latch', 'security', 'medium', 'in_progress', 0, 'The bedroom window will not lock, so it opens with the wind at night.'],
+                ['SUN-A4', 'Kitchen sink leaking', 'plumbing', 'medium', 'assigned', 0, 'Water drips under the kitchen sink and the cabinet floor is getting soft.'],
+                ['SUN-B2', 'Socket sparks', 'electrical', 'high', 'open', 0, 'The socket next to the fridge sparked when I plugged in the kettle.'],
+                ['SUN-A2', 'Corridor bulb blown', 'electrical', 'low', 'closed', 35000, 'The corridor light outside A2 is out.'],
             ];
-            foreach ($repairs as [$code, $title, $cat, $prio, $status, $cost]) {
+            foreach ($repairs as [$code, $title, $cat, $prio, $status, $cost, $desc]) {
                 [$unit, $user] = $units[$code];
                 MaintenanceRequest::create([
                     'unit_id' => $unit->id, 'raised_by' => $user->id, 'assigned_to' => $peter->id,
-                    'title' => $title, 'category' => $cat, 'priority' => $prio, 'status' => $status, 'cost_cents' => $cost,
+                    'title' => $title, 'description' => $desc, 'category' => $cat, 'priority' => $prio, 'status' => $status, 'cost_cents' => $cost,
                     'closed_at' => $status === 'closed' ? now()->subDays(3) : null,
                 ]);
             }

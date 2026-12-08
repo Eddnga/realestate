@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     @include('partials.head')
 </head>
@@ -69,6 +69,10 @@
                 </div>
             </div>
             <flux:menu.separator />
+            <flux:menu.item icon="moon" x-data x-on:click="$flux.dark = ! $flux.dark" class="w-full cursor-pointer">
+                <span x-text="$flux.dark ? 'Light theme' : 'Dark theme'">Dark theme</span>
+            </flux:menu.item>
+            <flux:menu.separator />
             <form method="POST" action="{{ route('logout') }}" class="w-full">
                 @csrf
                 <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer">Log out</flux:menu.item>
@@ -92,6 +96,10 @@
                 <flux:menu.separator />
                 <flux:menu.item :href="route('workspace.choose')" icon="arrows-right-left">Switch role</flux:menu.item>
             @endif
+            <flux:menu.separator />
+            <flux:menu.item icon="moon" x-data x-on:click="$flux.dark = ! $flux.dark" class="w-full cursor-pointer">
+                <span x-text="$flux.dark ? 'Light theme' : 'Dark theme'">Dark theme</span>
+            </flux:menu.item>
             <flux:menu.separator />
             <form method="POST" action="{{ route('logout') }}" class="w-full">
                 @csrf

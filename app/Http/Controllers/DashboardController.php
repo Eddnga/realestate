@@ -83,7 +83,60 @@ class DashboardController extends Controller
             ['Open repairs', (string) $openRepairs, "{$awaitingApproval} need approval", 'wrench-screwdriver', null],
         ];
 
-        return view('dashboards.landlord', compact('cards', 'attention', 'properties', 'owing', 'recentPayments', 'pct'));
+        // Overdue / unpaid rent with how late it is (like "delayed work orders")
+        $overdue = $owing->map(function (Invoice $inv) {
+            $late = (int) $inv->due_date->startOfDay()->diffInDays(today(), false);
+            [$label, $tone] = match (true) {
+                $late >= 14 => ['Urgent', 'red'],
+                $late >= 5 => ['High', 'orange'],
+                $late > 0 => ['Normal', 'green'],
+                default => ['Not due', 'zinc'],
+            };
+
+            return ['invoice' => $inv, 'late' => $late, 'label' => $label, 'tone' => $tone];
+        });
+
+        $newRequests = MaintenanceRequest::whereIn('status', ['open', 'assigned'])
+            ->with('raiser', 'unit')->latest()->limit(3)->get();
+
+        $vacantUnits = Unit::where('status', 'vacant')->with('property')->orderBy('code')->limit(3)->get();
+
+        // Property spotlight (right-hand panel): pick with ?property=ID, default the first
+        $propertyList = Property::withCount('units')->orderByDesc('units_count')->orderBy('name')->get(['id', 'name']);
+        $spot = $propertyList->firstWhere('id', $request->integer('property')) ?? $propertyList->first();
+        $spotlight = $spot ? $this->spotlight($spot->id, $period) : null;
+
+        return view('dashboards.landlord', compact(
+            'cards', 'attention', 'properties', 'owing', 'recentPayments', 'pct',
+            'overdue', 'newRequests', 'vacantUnits', 'propertyList', 'spot', 'spotlight',
+        ));
+    }
+
+    /** Numbers for one property: stats, occupancy, repairs by status, caretakers. */
+    private function spotlight(int $propertyId, string $period): array
+    {
+        $property = Property::with('caretakers')->findOrFail($propertyId);
+        $units = Unit::where('property_id', $propertyId);
+        $total = (clone $units)->count();
+        $occupied = (clone $units)->where('status', 'occupied')->count();
+        $owing = Invoice::where('period', $period)->where('balance_cents', '>', 0)
+            ->whereHas('lease.unit', fn ($q) => $q->where('property_id', $propertyId))->count();
+
+        $repairs = MaintenanceRequest::whereHas('unit', fn ($q) => $q->where('property_id', $propertyId))
+            ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
+
+        return [
+            'property' => $property,
+            'stats' => [['Tenants', $occupied], ['Units', $total], ['Vacant', $total - $occupied], ['Owing', $owing]],
+            'occupancy' => $total ? (int) round($occupied / $total * 100) : 0,
+            // [label, count, svg colour]
+            'repairs' => [
+                ['New', (int) (($repairs['open'] ?? 0) + ($repairs['assigned'] ?? 0)), '#f59e0b'],
+                ['In progress', (int) ($repairs['in_progress'] ?? 0), '#0ea5e9'],
+                ['Needs approval', (int) ($repairs['awaiting_approval'] ?? 0), '#ef4444'],
+                ['Done', (int) (($repairs['resolved'] ?? 0) + ($repairs['closed'] ?? 0)), '#16a34a'],
+            ],
+        ];
     }
 
     public function caretaker(Request $request): View
