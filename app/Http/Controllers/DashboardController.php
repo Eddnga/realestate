@@ -33,6 +33,8 @@ class DashboardController extends Controller
         $awaitingApproval = MaintenanceRequest::where('status', 'awaiting_approval')->count();
         $unmatched = Payment::where('status', 'unmatched')->count();
         $pendingCash = Payment::where('status', 'pending_approval')->count();
+        $drafts = Invoice::where('period', $period)->where('status', 'draft')->count();
+        $flagged = \App\Models\MeterReading::where('status', 'flagged')->count();
         $missingReadings = Unit::where('status', 'occupied')
             ->whereDoesntHave('meterReadings', fn ($q) => $q->where('period', $period))->count();
 
@@ -61,11 +63,13 @@ class DashboardController extends Controller
 
         // "Needs your attention": [label, url, tone]
         $attention = collect([
-            $unmatched ? ["{$unmatched} M-Pesa ".str('payment')->plural($unmatched).' could not be matched to a house', route('soon', 'payments'), 'red'] : null,
-            $pendingCash ? ["{$pendingCash} cash ".str('payment')->plural($pendingCash).' waiting for your approval', route('soon', 'payments'), 'amber'] : null,
+            $unmatched ? ["{$unmatched} M-Pesa ".str('payment')->plural($unmatched).' could not be matched to a house', route('payments.index'), 'red'] : null,
+            $pendingCash ? ["{$pendingCash} cash ".str('payment')->plural($pendingCash).' waiting for your approval', route('payments.index'), 'amber'] : null,
             $awaitingApproval ? ["{$awaitingApproval} repair ".str('cost')->plural($awaitingApproval).' above your limit to approve', route('soon', 'maintenance'), 'amber'] : null,
-            $missingReadings ? ["{$missingReadings} ".str('house')->plural($missingReadings).' still need a water reading this month', route('soon', 'water'), 'blue'] : null,
-            $owingCount ? ["{$owingCount} ".str('tenant')->plural($owingCount).' still owe '.Money::format($outstanding), route('soon', 'payments'), 'zinc'] : null,
+            $flagged ? ["{$flagged} unusually high water ".str('reading')->plural($flagged).' to check', route('water.index'), 'amber'] : null,
+            $drafts ? ["{$drafts} ".str('invoice')->plural($drafts).' waiting for a water reading before sending', route('invoices.index', ['status' => 'draft']), 'blue'] : null,
+            $missingReadings ? ["{$missingReadings} ".str('house')->plural($missingReadings).' still need a water reading this month', route('water.index'), 'blue'] : null,
+            $owingCount ? ["{$owingCount} ".str('tenant')->plural($owingCount).' still owe '.Money::format($outstanding), route('payments.index'), 'zinc'] : null,
         ])->filter()->values();
 
         $owing = $invoices()->where('balance_cents', '>', 0)

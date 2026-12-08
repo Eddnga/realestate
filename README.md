@@ -116,7 +116,23 @@ Africa's Talking gets plugged in at stage 4 by binding a new `SmsSender` in `App
   tenant page with lease, invoices, payments and documents, move out (final reading, deposit refund, new QR link).
 - **Caretakers** see tenants on their properties and can move tenants in only if the landlord allows it.
 
-## Next: stage 3
+## Stage 3 (done, without M-Pesa automation): water, invoices, payments
 
-Billing and M-Pesa: monthly invoices (rent, water, garbage, charges), water readings screen, Daraja STK push
-and Paybill callbacks, matching, unmatched queue, cash approvals, QR pay pages.
+- **Water readings**: one screen per month for caretakers and landlords. Last reading, usage and charge show as you
+  type; optional meter photo. Usage more than double the recent average is flagged for the landlord to confirm.
+- **Invoices**: created automatically every morning (`rentdesk:invoices`, 06:00) on each tenant's billing day, or with
+  "Generate now". Rent + garbage fee + water + recurring charges, deposit on a new tenant's first invoice.
+  Missing water reading: the property's rule either holds the invoice until it's recorded, or bills an estimate.
+  Add one-off charges, penalties or adjustments; void; send a held invoice without water. Tenants get an SMS.
+- **Payments**: landlords record M-Pesa (code typed in, each code once), cash or bank. Money goes to the oldest
+  unpaid invoice; anything extra is credit for next month. Caretakers with "Can record cash" record cash that
+  waits for landlord approval. Tenants get an SMS receipt.
+- **Settings**: business name, Paybill/Till shown to tenants, repair approval limit.
+
+Server cron (needed for the daily invoices): `* * * * * cd /path/to/realestate && php artisan schedule:run >> /dev/null 2>&1`
+
+## Next
+
+Stage 4: maintenance (repair requests with photos, assignment, cost approval, tenant confirmation).
+Stage 5: notices and SMS (Africa's Talking), reminders. Stage 6: reports and exports.
+Later: automatic M-Pesa (Daraja STK push, Paybill confirmations, QR pay pages).

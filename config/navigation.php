@@ -11,26 +11,26 @@ return [
 
         ['group' => 'Property', 'label' => 'Properties', 'route' => 'landlord.properties', 'also' => ['landlord.properties.*', 'landlord.units.*'], 'icon' => 'building-office-2'],
         ['group' => 'Property', 'label' => 'Tenants', 'route' => 'tenants.index', 'also' => ['tenants.*'], 'icon' => 'users'],
-        ['group' => 'Property', 'label' => 'Water readings', 'soon' => 'water', 'icon' => 'beaker'],
+        ['group' => 'Property', 'label' => 'Water readings', 'route' => 'water.index', 'icon' => 'beaker'],
 
-        ['group' => 'Money', 'label' => 'Invoices', 'soon' => 'invoices', 'icon' => 'document-text'],
-        ['group' => 'Money', 'label' => 'Payments', 'soon' => 'payments', 'icon' => 'banknotes'],
+        ['group' => 'Money', 'label' => 'Invoices', 'route' => 'invoices.index', 'also' => ['invoices.*'], 'icon' => 'document-text'],
+        ['group' => 'Money', 'label' => 'Payments', 'route' => 'payments.index', 'also' => ['payments.*'], 'icon' => 'banknotes'],
         ['group' => 'Money', 'label' => 'QR pay codes', 'soon' => 'qr', 'icon' => 'qr-code'],
 
         ['group' => 'Operations', 'label' => 'Maintenance', 'soon' => 'maintenance', 'icon' => 'wrench-screwdriver'],
         ['group' => 'Operations', 'label' => 'Notices & SMS', 'soon' => 'notices', 'icon' => 'megaphone'],
 
         ['group' => 'Admin', 'label' => 'Caretakers', 'route' => 'landlord.caretakers', 'icon' => 'user-group'],
-        ['group' => 'Admin', 'label' => 'M-Pesa & settings', 'soon' => 'settings', 'icon' => 'cog-6-tooth'],
+        ['group' => 'Admin', 'label' => 'Settings', 'route' => 'settings.edit', 'icon' => 'cog-6-tooth'],
     ],
 
     'caretaker' => [
         ['group' => 'Overview', 'label' => 'Dashboard', 'route' => 'caretaker.dashboard', 'icon' => 'home'],
         ['group' => 'Work', 'label' => 'Tenants', 'route' => 'tenants.index', 'also' => ['tenants.*'], 'icon' => 'users'],
-        ['group' => 'Work', 'label' => 'Water readings', 'soon' => 'water', 'icon' => 'beaker'],
+        ['group' => 'Work', 'label' => 'Water readings', 'route' => 'water.index', 'icon' => 'beaker'],
         ['group' => 'Work', 'label' => 'Repairs', 'soon' => 'maintenance', 'icon' => 'wrench-screwdriver'],
         ['group' => 'Work', 'label' => 'Unpaid rent', 'soon' => 'unpaid', 'icon' => 'exclamation-circle'],
-        ['group' => 'Work', 'label' => 'Record cash', 'soon' => 'cash', 'icon' => 'wallet'],
+        ['group' => 'Work', 'label' => 'Record cash', 'route' => 'payments.create', 'icon' => 'wallet'],
     ],
 
     'tenant' => [

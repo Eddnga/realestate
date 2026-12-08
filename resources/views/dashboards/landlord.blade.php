@@ -69,7 +69,7 @@
             <div class="{{ $box }}">
                 <div class="mb-3 flex items-center justify-between">
                     <flux:heading size="lg">Unpaid rent this month</flux:heading>
-                    <a href="{{ route('soon', 'invoices') }}" class="{{ $more }}" aria-label="All invoices"><flux:icon.arrow-up-right variant="micro" /></a>
+                    <a href="{{ route('invoices.index') }}" class="{{ $more }}" aria-label="All invoices"><flux:icon.arrow-up-right variant="micro" /></a>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
@@ -279,7 +279,7 @@
             <div class="{{ $box }}">
                 <div class="mb-2 flex items-center justify-between">
                     <flux:heading size="lg">Recent payments</flux:heading>
-                    <a href="{{ route('soon', 'payments') }}" class="{{ $more }}" aria-label="All payments"><flux:icon.arrow-up-right variant="micro" /></a>
+                    <a href="{{ route('payments.index') }}" class="{{ $more }}" aria-label="All payments"><flux:icon.arrow-up-right variant="micro" /></a>
                 </div>
                 @forelse ($recentPayments as $pay)
                     <div class="flex items-center justify-between gap-3 border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">

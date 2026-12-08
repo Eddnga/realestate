@@ -1,8 +1,7 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Monthly invoices: every morning, bill leases whose billing day has come.
+// Needs the server cron: * * * * * php /path/to/artisan schedule:run
+Schedule::command('rentdesk:invoices')->dailyAt('06:00')->withoutOverlapping();

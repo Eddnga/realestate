@@ -42,7 +42,7 @@
         </div>
 
         <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
-            <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">Water readings to record</flux:heading><a href="{{ route('soon', 'water') }}" class="text-sm underline">Record readings</a></div>
+            <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">Water readings to record</flux:heading><a href="{{ route('water.index') }}" class="text-sm underline">Record readings</a></div>
             @forelse ($missingReadings as $u)
                 <div class="flex items-center justify-between gap-3 border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">
                     <div class="font-medium">{{ $u->code }}</div>

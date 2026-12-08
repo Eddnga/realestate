@@ -5,10 +5,8 @@ namespace Database\Seeders;
 use App\Enums\Role;
 use App\Models\Account;
 use App\Models\Invoice;
-use App\Models\InvoiceItem;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
-use App\Models\Payment;
 use App\Models\Membership;
 use App\Models\MeterReading;
 use App\Models\Plan;
@@ -16,6 +14,9 @@ use App\Models\Property;
 use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\BillingService;
+use App\Services\PaymentService;
+use App\Services\WaterService;
 use App\Support\CurrentAccount;
 use Illuminate\Database\Seeder;
 
@@ -46,8 +47,8 @@ class DemoSeeder extends Seeder
         Membership::create(['account_id' => $account->id, 'user_id' => $peter->id, 'role' => Role::Caretaker->value,
             'permissions' => ['add_tenants' => false, 'record_cash' => true]]);
 
-        app(CurrentAccount::class)->runAs($account, function () use ($account, $peter) {
-            $sun = Property::create(['name' => 'Sunrise Apartments', 'code_prefix' => 'SUN', 'location' => 'Kasarani, Nairobi', 'water_rate_cents' => 15000]);
+        app(CurrentAccount::class)->runAs($account, function () use ($account, $peter, $jane) {
+            $sun = Property::create(['name' => 'Sunrise Apartments', 'code_prefix' => 'SUN', 'location' => 'Kasarani, Nairobi', 'water_rate_cents' => 15000, 'missing_reading_rule' => 'average']);
             $kij = Property::create(['name' => 'Kijani Court', 'code_prefix' => 'KIJ', 'location' => 'Ruaka, Kiambu', 'water_rate_cents' => 12000]);
             $peter->caretakerProperties()->attach([$sun->id, $kij->id]);
 
@@ -68,9 +69,11 @@ class DemoSeeder extends Seeder
             ];
 
             $period = now()->format('Y-m');
+            $lastPeriod = now()->subMonthNoOverflow()->format('Y-m');
             $units = [];
-            $methods = ['paybill', 'stk', 'qr_stk', 'paybill', 'stk', 'paybill', 'stk'];
-            $n = 0;
+            $water = app(WaterService::class);
+            $billing = app(BillingService::class);
+            $payments = app(PaymentService::class);
 
             foreach ($rows as [$property, $label, $type, $rent, $garbage, $name, $phone, $prev, $cur, $paid]) {
                 $unit = Unit::create([
@@ -89,54 +92,42 @@ class DemoSeeder extends Seeder
                 $tenant = Tenant::create(['user_id' => $user->id]);
                 $lease = Lease::create([
                     'unit_id' => $unit->id, 'tenant_id' => $tenant->id, 'start_date' => now()->subMonths(8)->startOfMonth(),
-                    'rent_cents' => $rent * 100, 'deposit_cents' => $rent * 100, 'billing_day' => 1,
+                    'rent_cents' => $rent * 100, 'deposit_cents' => $rent * 100, 'billing_day' => 5,
                     'opening_reading' => $prev - 60, 'status' => 'active',
                 ]);
 
-                $items = [['rent', 'Rent', $rent * 100, null], ['garbage', 'Garbage', $garbage * 100, null]];
-
-                if ($cur !== null) {
-                    $usage = $cur - $prev;
-                    $reading = MeterReading::create([
-                        'unit_id' => $unit->id, 'period' => $period, 'previous' => $prev, 'current' => $cur,
-                        'usage' => $usage, 'rate_cents' => $property->water_rate_cents,
-                        'amount_cents' => $usage * $property->water_rate_cents, 'recorded_by' => $peter->id, 'status' => 'billed',
-                    ]);
-                    $items[] = ['water', "Water: {$prev} to {$cur} = {$usage} units", $reading->amount_cents, $reading->id];
-                }
-
-                $total = array_sum(array_column($items, 2));
-                $invoice = Invoice::create([
-                    'lease_id' => $lease->id, 'period' => $period, 'due_date' => now()->startOfMonth()->addDays(4),
-                    'total_cents' => $total,
-                    'balance_cents' => $paid ? 0 : ($label === 'B3' ? $total - 1100000 : $total),
-                    'status' => $paid ? 'paid' : ($label === 'B3' ? 'partial' : 'open'),
+                // Last month's reading (so there's a "previous" and an average), then this month's
+                MeterReading::create([
+                    'unit_id' => $unit->id, 'period' => $lastPeriod, 'previous' => $prev - 12, 'current' => $prev,
+                    'usage' => 12, 'rate_cents' => $property->water_rate_cents, 'amount_cents' => 12 * $property->water_rate_cents,
+                    'recorded_by' => $peter->id, 'status' => 'billed',
                 ]);
-
-                foreach ($items as [$type, $desc, $amount, $readingId]) {
-                    InvoiceItem::create(['invoice_id' => $invoice->id, 'type' => $type, 'description' => $desc,
-                        'amount_cents' => $amount, 'meter_reading_id' => $readingId]);
+                if ($cur !== null) {
+                    $water->record($unit, $period, $cur, $peter);
                 }
 
-                $units[$unit->code] = [$unit, $user];
-                $paidAmount = $invoice->total_cents - $invoice->balance_cents;
+                $units[$unit->code] = [$unit, $user, $lease, $paid];
+            }
 
-                if ($paidAmount > 0) {
-                    Payment::create([
-                        'lease_id' => $lease->id, 'amount_cents' => $paidAmount, 'method' => $methods[$n % count($methods)],
-                        'mpesa_code' => 'QL'.strtoupper(substr(md5($unit->code.$period), 0, 8)), 'phone' => $phone,
-                        'account_ref' => $unit->code, 'status' => 'matched', 'matched_by' => 'unit_code',
-                        'paid_at' => now()->startOfMonth()->addDays($n % 6)->setTime(9 + $n, 15),
-                    ]);
+            // This month's invoices, built the same way the daily job builds them
+            foreach ($units as [$unit, $user, $lease]) {
+                $billing->generateForLease($lease, $period, notify: false);
+            }
+
+            // Payments recorded by the landlord (M-Pesa codes typed in)
+            $n = 0;
+            foreach ($units as $code => [$unit, $user, $lease, $paid]) {
+                $invoice = Invoice::where('lease_id', $lease->id)->where('period', $period)->first();
+                $amount = $paid ? $invoice->total_cents : ($code === 'SUN-B3' ? 1100000 : 0);
+                if ($amount > 0) {
+                    $payments->record($lease, $amount, 'mpesa', now()->startOfMonth()->addDays($n % 6)->setTime(9 + $n, 15)->toDateTimeString(),
+                        'QL'.strtoupper(substr(md5($code.$period), 0, 8)), null, $jane, needsApproval: false);
                     $n++;
                 }
             }
 
-            // One M-Pesa payment that didn't match any house (typed a wrong account)
-            Payment::create([
-                'amount_cents' => 800000, 'method' => 'paybill', 'mpesa_code' => 'QLC7P2M4RA', 'phone' => '254712345678',
-                'account_ref' => 'b2 sunrise', 'status' => 'unmatched', 'paid_at' => now()->startOfMonth()->addDays(5),
-            ]);
+            // Cash the caretaker collected, waiting for the landlord to approve
+            $payments->record($units['SUN-B2'][2], 500000, 'cash', now()->toDateTimeString(), 'Receipt 0214', 'Paid at the gate', $peter, needsApproval: true);
 
             // Repairs in different states
             $repairs = [

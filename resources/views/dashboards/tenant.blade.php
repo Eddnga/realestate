@@ -31,16 +31,24 @@
                     </div>
                 @endif
                 @if ($balance)
-                    <flux:button :href="route('soon', 'receipts')" class="mt-4 w-full !bg-mpesa !text-white !border-0">Pay with M-Pesa</flux:button>
                     @if ($account?->paybill_display)
-                        <p class="mt-2 text-sm">Or Paybill <b>{{ $account->paybill_display }}</b>, account <b>{{ $lease->unit->code }}</b></p>
+                        <div class="mt-4 rounded-lg bg-white/70 p-4 text-sm text-zinc-900">
+                            <div class="font-semibold">Pay with M-Pesa</div>
+                            <ol class="mt-1 list-decimal space-y-0.5 pl-5">
+                                <li>Lipa na M-Pesa → Pay Bill</li>
+                                <li>Business number <b>{{ $account->paybill_display }}</b></li>
+                                <li>Account number <b>{{ $lease->unit->code }}</b></li>
+                                <li>Amount <b>{{ number_format($balance / 100) }}</b>, then your PIN</li>
+                            </ol>
+                            <div class="mt-2 text-xs text-zinc-600">Your landlord records it and you'll get an SMS receipt.</div>
+                        </div>
                     @endif
                 @endif
             </div>
 
             <div class="flex flex-col gap-6">
                 <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
-                    <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">Recent payments</flux:heading><a href="{{ route('soon', 'receipts') }}" class="text-sm underline">Receipts</a></div>
+                    <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">Recent payments</flux:heading></div>
                     @forelse ($payments as $pay)
                         <div class="flex items-center justify-between border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">
                             <div><div class="font-medium">{{ Money::format($pay->amount_cents) }}</div><div class="text-xs text-zinc-500">{{ $pay->paid_at->format('j M Y') }}{{ $pay->mpesa_code ? ' · '.$pay->mpesa_code : '' }}</div></div>

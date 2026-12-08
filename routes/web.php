@@ -5,6 +5,10 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Landlord\CaretakerController;
+use App\Http\Controllers\Landlord\InvoiceController;
+use App\Http\Controllers\Landlord\SettingsController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\WaterReadingController;
 use App\Http\Controllers\Landlord\PropertyController;
 use App\Http\Controllers\Landlord\UnitController;
 use App\Http\Controllers\TenantController;
@@ -58,6 +62,34 @@ Route::middleware('auth')->group(function () {
         Route::get('/units/{unit}/edit', [UnitController::class, 'edit'])->whereNumber('unit')->name('units.edit');
         Route::put('/units/{unit}', [UnitController::class, 'update'])->whereNumber('unit')->name('units.update');
         Route::delete('/units/{unit}', [UnitController::class, 'destroy'])->whereNumber('unit')->name('units.destroy');
+    });
+
+    // Billing (landlord)
+    Route::middleware('role:landlord')->group(function () {
+        Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+        Route::post('/invoices/generate', [InvoiceController::class, 'generate'])->name('invoices.generate');
+        Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->whereNumber('invoice')->name('invoices.show');
+        Route::post('/invoices/{invoice}/items', [InvoiceController::class, 'addItem'])->whereNumber('invoice')->name('invoices.items.store');
+        Route::delete('/invoices/{invoice}/items/{item}', [InvoiceController::class, 'removeItem'])->whereNumber(['invoice', 'item'])->name('invoices.items.destroy');
+        Route::post('/invoices/{invoice}/void', [InvoiceController::class, 'void'])->whereNumber('invoice')->name('invoices.void');
+        Route::post('/invoices/{invoice}/release', [InvoiceController::class, 'release'])->whereNumber('invoice')->name('invoices.release');
+
+        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::post('/payments/{payment}/approve', [PaymentController::class, 'approve'])->whereNumber('payment')->name('payments.approve');
+        Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject'])->whereNumber('payment')->name('payments.reject');
+
+        Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    });
+
+    // Landlord, or caretaker with "Can record cash"
+    Route::middleware('role:landlord,caretaker')->group(function () {
+        Route::get('/payments/record', [PaymentController::class, 'create'])->name('payments.create');
+        Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
+
+        Route::get('/water', [WaterReadingController::class, 'index'])->name('water.index');
+        Route::post('/water', [WaterReadingController::class, 'store'])->name('water.store');
+        Route::post('/water/{reading}/confirm', [WaterReadingController::class, 'confirm'])->whereNumber('reading')->name('water.confirm');
     });
 
     // Tenants: landlords, and caretakers for their own properties
