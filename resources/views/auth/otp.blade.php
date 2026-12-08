@@ -2,16 +2,16 @@
 @section('title', 'Enter code · RentDesk')
 
 @section('content')
-    <h1 class="text-2xl font-extrabold">Enter your code</h1>
-    <p class="mt-1 text-sm text-slate-500">Sent to {{ $phone }}. It expires in 5 minutes.</p>
+    <div class="flex flex-col gap-2 text-center">
+        <flux:heading size="xl">Enter your code</flux:heading>
+        <flux:text>Sent to {{ $phone }}. It expires in 5 minutes.</flux:text>
+    </div>
 
-    <form method="POST" action="{{ route('login.otp.verify') }}" class="mt-5 space-y-3">
+    <form method="POST" action="{{ route('login.otp.verify') }}" class="flex flex-col gap-4">
         @csrf
-        <label class="label" for="code">6-digit code</label>
-        <input id="code" name="code" class="field text-center text-2xl tracking-[0.5em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required autofocus>
-        @error('code')<p class="error">{{ $message }}</p>@enderror
-        <button class="btn btn-dark w-full">Log in</button>
+        <flux:input name="code" label="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" class="text-center tracking-[0.5em]" required autofocus />
+        <flux:button type="submit" variant="primary" class="w-full">Log in</flux:button>
     </form>
 
-    <a href="{{ route('login') }}" class="mt-4 block text-center text-sm underline">Use a different number or resend</a>
+    <flux:text class="text-center"><flux:link :href="route('login')">Use a different number or resend</flux:link></flux:text>
 @endsection

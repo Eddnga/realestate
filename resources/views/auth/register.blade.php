@@ -2,34 +2,21 @@
 @section('title', 'Start your free trial · RentDesk')
 
 @section('content')
-    <h1 class="text-2xl font-extrabold">Start your free trial</h1>
-    <p class="mt-1 text-sm text-slate-500">14 days free. No M-Pesa or card needed.</p>
+    <div class="flex flex-col gap-2 text-center">
+        <flux:heading size="xl">Start your free trial</flux:heading>
+        <flux:text>14 days free. No M-Pesa or card needed.</flux:text>
+    </div>
 
-    <form method="POST" action="{{ route('register') }}" class="mt-5 space-y-3">
+    <form method="POST" action="{{ route('register') }}" class="flex flex-col gap-4">
         @csrf
-        @foreach ([
-            ['name', 'Your name', 'text', 'name', 'Jane Muthoni'],
-            ['business_name', 'Business or property name', 'text', 'organization', 'Muthoni Properties'],
-            ['phone', 'Phone number', 'tel', 'tel', '0712 345 678'],
-            ['email', 'Email (optional)', 'email', 'email', 'jane@example.com'],
-        ] as [$field, $label, $type, $auto, $ph])
-            <div>
-                <label class="label" for="{{ $field }}">{{ $label }}</label>
-                <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" autocomplete="{{ $auto }}" placeholder="{{ $ph }}" class="field" value="{{ old($field) }}" @if ($field !== 'email') required @endif>
-                @error($field)<p class="error">{{ $message }}</p>@enderror
-            </div>
-        @endforeach
-        <div>
-            <label class="label" for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="new-password" class="field" required>
-            @error('password')<p class="error">{{ $message }}</p>@enderror
-        </div>
-        <div>
-            <label class="label" for="password_confirmation">Confirm password</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" class="field" required>
-        </div>
-        <button class="btn btn-dark w-full">Create account</button>
+        <flux:input name="name" label="Your name" autocomplete="name" placeholder="Jane Muthoni" :value="old('name')" required />
+        <flux:input name="business_name" label="Business or property name" autocomplete="organization" placeholder="Muthoni Properties" :value="old('business_name')" required />
+        <flux:input name="phone" label="Phone number" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712 345 678" :value="old('phone')" required />
+        <flux:input name="email" label="Email (optional)" type="email" autocomplete="email" placeholder="jane@example.com" :value="old('email')" />
+        <flux:input name="password" label="Password" type="password" autocomplete="new-password" viewable required />
+        <flux:input name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" viewable required />
+        <flux:button type="submit" variant="primary" class="w-full">Create account</flux:button>
     </form>
 
-    <p class="mt-6 text-center text-sm">Already registered? <a href="{{ route('login') }}" class="font-semibold underline">Log in</a></p>
+    <flux:text class="text-center">Already registered? <flux:link :href="route('login')">Log in</flux:link></flux:text>
 @endsection

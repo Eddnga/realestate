@@ -1,22 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'RentDesk')</title>
-    @include('layouts.partials.head')
+    @include('partials.head')
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
-    <main class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-        <a href="{{ route('login') }}" class="mb-6 flex items-center gap-2 text-lg font-extrabold">
-            <span class="inline-block h-7 w-7 rounded-lg bg-brand"></span> RentDesk
-        </a>
-        @if (session('status'))
-            <div class="mb-4 rounded-xl bg-white p-3 text-sm shadow-sm ring-1 ring-slate-200">{{ session('status') }}</div>
-        @endif
-        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-            @yield('content')
+<body class="min-h-screen bg-white antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
+    <div class="flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+        <div class="flex w-full max-w-sm flex-col gap-2">
+            <a href="{{ route('login') }}" class="mb-2 flex flex-col items-center gap-2 font-medium">
+                <x-app-logo-icon class="size-10" />
+                <span class="text-sm font-semibold text-zinc-900 dark:text-white">RentDesk</span>
+            </a>
+
+            @if (session('status'))
+                <div class="rounded-lg border border-green-300 bg-green-50 px-4 py-2 text-center text-sm text-green-900 dark:border-green-700/60 dark:bg-green-900/20 dark:text-green-200">{{ session('status') }}</div>
+            @endif
+
+            <div class="flex flex-col gap-6">
+                @yield('content')
+            </div>
         </div>
-    </main>
+    </div>
+
+    @fluxScripts
 </body>
 </html>

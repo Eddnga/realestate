@@ -1,7 +1,7 @@
 # RentDesk: Stage 1 (Foundation)
 
 Accounts, roles, multi-tenancy and login for the rental management SaaS.
-A complete Laravel 13 app: clone, install and run. No extra Composer packages beyond Laravel itself.
+A complete Laravel 13 app on the same stack as CHED Ops: Livewire 4, Flux 2 and Tailwind 4 (Vite).
 
 ## What's in stage 1
 
@@ -30,6 +30,8 @@ cd realestate
 composer install
 cp .env.example .env
 php artisan key:generate
+npm install
+npm run build        # builds the Flux/Tailwind styles (use `npm run dev` while working on screens)
 ```
 
 Database in `.env`. Quickest is SQLite: leave `DB_CONNECTION=sqlite` and create the file with
@@ -56,12 +58,12 @@ php artisan serve              # open http://localhost:8000
 Same steps on the server, with these differences:
 
 - `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-domain`, MySQL details. Run `key:generate` once only.
-- `composer install --no-dev --optimize-autoloader`, then `php artisan migrate --force`,
+- `composer install --no-dev --optimize-autoloader` and `npm ci && npm run build`, then `php artisan migrate --force`,
   `php artisan db:seed --force` (plans + admin only; demo data is skipped outside local), `php artisan optimize`.
 - Point the web server at the `public/` folder, with HTTPS (Safaricom callbacks require it).
 - From stage 3 on: a queue worker (`php artisan queue:work`) and a cron entry every minute for
   `php artisan schedule:run`. Laravel Forge or Ploi set both up for you.
-- Each update: `git pull && composer install --no-dev -o && php artisan migrate --force && php artisan optimize`.
+- Each update: `git pull && composer install --no-dev -o && npm ci && npm run build && php artisan migrate --force && php artisan optimize`.
 
 Every push to `main` runs the tests on GitHub (Actions tab).
 
@@ -100,8 +102,8 @@ Africa's Talking gets plugged in at stage 4 by binding a new `SmsSender` in `App
 
 - Roles use our own `account_user` table instead of spatie/laravel-permission: roles here are per landlord
   account, which that package only handles through its "teams" mode. Fewer moving parts.
-- Stage 1 uses plain Blade + the Tailwind CDN so it runs with no build step. Move to Vite (and Livewire if wanted)
-  before launch.
+- The UI uses Livewire + Flux with the same sidebar layout, colours and dashboard pattern as CHED Ops.
+  Menu items for modules not built yet open a "coming in stage N" page (`config/navigation.php`).
 
 ## Next: stage 2
 

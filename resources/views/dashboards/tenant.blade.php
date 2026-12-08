@@ -1,21 +1,69 @@
 @extends('layouts.app')
 @section('title', 'My rent · RentDesk')
 
-@php use App\Support\Money; @endphp
+@php
+    use App\Support\Money;
+    $hour = now()->hour;
+    $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+@endphp
 
 @section('content')
-    <h1 class="text-3xl font-extrabold">Hi {{ strtok(auth()->user()->name, ' ') }}</h1>
+<div class="flex flex-col gap-6">
+    <div>
+        <flux:heading size="xl">{{ $greeting }}, {{ explode(' ', auth()->user()->name)[0] }}</flux:heading>
+        <flux:text>{{ $lease ? $lease->unit->property->name.', house '.$lease->unit->label : 'No active lease' }}</flux:text>
+    </div>
 
-    @if ($lease)
-        <p class="mt-1 text-slate-500">{{ $lease->unit->property->name }}, house {{ $lease->unit->label }}</p>
-        <div class="mt-5 max-w-md rounded-2xl {{ $balance ? 'bg-brand' : 'bg-white ring-1 ring-slate-200' }} p-6">
-            <div class="text-sm font-bold">{{ $balance ? 'Amount due' : 'You are fully paid' }}</div>
-            <div class="mt-1 text-4xl font-extrabold">{{ Money::format($balance) }}</div>
-            @if ($balance && $account?->paybill_display)
-                <p class="mt-3 text-sm">Pay by M-Pesa: Paybill <b>{{ $account->paybill_display }}</b>, account <b>{{ $lease->unit->code }}</b></p>
-            @endif
-        </div>
+    @if (! $lease)
+        <div class="rounded-xl border border-zinc-200 p-6 dark:border-zinc-700"><flux:text>No active lease found. Contact your landlord.</flux:text></div>
     @else
-        <p class="mt-4 rounded-2xl bg-white p-6 text-slate-500 ring-1 ring-slate-200">No active lease found. Contact your landlord.</p>
+        <div class="grid gap-6 lg:grid-cols-2">
+            {{-- Balance --}}
+            <div class="rounded-xl p-6 {{ $balance ? 'bg-brand text-zinc-900' : 'border border-zinc-200 dark:border-zinc-700' }}">
+                <div class="text-sm font-semibold">{{ $balance ? 'Amount due' : 'You are fully paid' }}{{ $invoice ? ' · '.\Carbon\Carbon::createFromFormat('Y-m', $invoice->period)->format('F') : '' }}</div>
+                <div class="mt-1 text-4xl font-extrabold whitespace-nowrap">{{ Money::format($balance) }}</div>
+                @if ($invoice)
+                    <div class="mt-4 divide-y {{ $balance ? 'divide-black/15' : 'divide-zinc-200 dark:divide-zinc-700' }} text-sm">
+                        @foreach ($invoice->items as $item)
+                            <div class="flex justify-between gap-3 py-1.5"><span>{{ $item->description }}</span><span class="whitespace-nowrap">{{ Money::format($item->amount_cents) }}</span></div>
+                        @endforeach
+                        <div class="flex justify-between gap-3 py-1.5 font-semibold"><span>Paid so far</span><span class="whitespace-nowrap">{{ Money::format($invoice->total_cents - $invoice->balance_cents) }}</span></div>
+                    </div>
+                @endif
+                @if ($balance)
+                    <flux:button :href="route('soon', 'receipts')" class="mt-4 w-full !bg-mpesa !text-white !border-0">Pay with M-Pesa</flux:button>
+                    @if ($account?->paybill_display)
+                        <p class="mt-2 text-sm">Or Paybill <b>{{ $account->paybill_display }}</b>, account <b>{{ $lease->unit->code }}</b></p>
+                    @endif
+                @endif
+            </div>
+
+            <div class="flex flex-col gap-6">
+                <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
+                    <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">Recent payments</flux:heading><a href="{{ route('soon', 'receipts') }}" class="text-sm underline">Receipts</a></div>
+                    @forelse ($payments as $pay)
+                        <div class="flex items-center justify-between border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">
+                            <div><div class="font-medium">{{ Money::format($pay->amount_cents) }}</div><div class="text-xs text-zinc-500">{{ $pay->paid_at->format('j M Y') }}{{ $pay->mpesa_code ? ' · '.$pay->mpesa_code : '' }}</div></div>
+                            <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300">Paid</span>
+                        </div>
+                    @empty
+                        <flux:text>No payments yet.</flux:text>
+                    @endforelse
+                </div>
+
+                <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
+                    <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">My repairs</flux:heading><flux:button size="sm" icon="plus" :href="route('soon', 'tenant-repairs')">Report a problem</flux:button></div>
+                    @forelse ($repairs as $r)
+                        <div class="flex items-center justify-between border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">
+                            <div><div class="font-medium">{{ $r->title }}</div><div class="text-xs text-zinc-500">{{ $r->created_at->format('j M') }}</div></div>
+                            <span class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">{{ str_replace('_', ' ', ucfirst($r->status)) }}</span>
+                        </div>
+                    @empty
+                        <flux:text>No repair requests.</flux:text>
+                    @endforelse
+                </div>
+            </div>
+        </div>
     @endif
+</div>
 @endsection

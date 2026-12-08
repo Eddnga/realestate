@@ -28,6 +28,16 @@ class User extends Authenticatable
         ];
     }
 
+    /** "Jane Muthoni" -> "JM" (sidebar avatar) */
+    public function initials(): string
+    {
+        return collect(explode(' ', trim($this->name)))
+            ->filter()
+            ->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('');
+    }
+
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);

@@ -29,6 +29,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/workspace', [WorkspaceController::class, 'choose'])->name('workspace.choose');
     Route::post('/workspace', [WorkspaceController::class, 'switch'])->name('workspace.switch');
 
+    // Modules still being built: one page that says which stage brings them.
+    Route::get('/soon/{module}', function (string $module) {
+        $info = config("navigation.soon.{$module}") ?? abort(404);
+
+        return view('soon', ['name' => $info[0], 'stage' => $info[1], 'description' => $info[2]]);
+    })->name('soon');
+
     Route::prefix('landlord')->name('landlord.')->middleware('role:landlord')->group(function () {
         Route::get('/', [DashboardController::class, 'landlord'])->name('dashboard');
         Route::get('/caretakers', [CaretakerController::class, 'index'])->name('caretakers');

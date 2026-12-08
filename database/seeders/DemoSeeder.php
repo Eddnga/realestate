@@ -7,6 +7,8 @@ use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Lease;
+use App\Models\MaintenanceRequest;
+use App\Models\Payment;
 use App\Models\Membership;
 use App\Models\MeterReading;
 use App\Models\Plan;
@@ -66,6 +68,9 @@ class DemoSeeder extends Seeder
             ];
 
             $period = now()->format('Y-m');
+            $units = [];
+            $methods = ['paybill', 'stk', 'qr_stk', 'paybill', 'stk', 'paybill', 'stk'];
+            $n = 0;
 
             foreach ($rows as [$property, $label, $type, $rent, $garbage, $name, $phone, $prev, $cur, $paid]) {
                 $unit = Unit::create([
@@ -112,6 +117,41 @@ class DemoSeeder extends Seeder
                     InvoiceItem::create(['invoice_id' => $invoice->id, 'type' => $type, 'description' => $desc,
                         'amount_cents' => $amount, 'meter_reading_id' => $readingId]);
                 }
+
+                $units[$unit->code] = [$unit, $user];
+                $paidAmount = $invoice->total_cents - $invoice->balance_cents;
+
+                if ($paidAmount > 0) {
+                    Payment::create([
+                        'lease_id' => $lease->id, 'amount_cents' => $paidAmount, 'method' => $methods[$n % count($methods)],
+                        'mpesa_code' => 'QL'.strtoupper(substr(md5($unit->code.$period), 0, 8)), 'phone' => $phone,
+                        'account_ref' => $unit->code, 'status' => 'matched', 'matched_by' => 'unit_code',
+                        'paid_at' => now()->startOfMonth()->addDays($n % 6)->setTime(9 + $n, 15),
+                    ]);
+                    $n++;
+                }
+            }
+
+            // One M-Pesa payment that didn't match any house (typed a wrong account)
+            Payment::create([
+                'amount_cents' => 800000, 'method' => 'paybill', 'mpesa_code' => 'QLC7P2M4RA', 'phone' => '254712345678',
+                'account_ref' => 'b2 sunrise', 'status' => 'unmatched', 'paid_at' => now()->startOfMonth()->addDays(5),
+            ]);
+
+            // Repairs in different states
+            $repairs = [
+                ['SUN-B1', 'Water pump not working', 'plumbing', 'high', 'awaiting_approval', 750000],
+                ['KIJ-2', 'Broken window latch', 'security', 'medium', 'in_progress', 0],
+                ['SUN-A4', 'Kitchen sink leaking', 'plumbing', 'medium', 'assigned', 0],
+                ['SUN-A2', 'Corridor bulb blown', 'electrical', 'low', 'closed', 35000],
+            ];
+            foreach ($repairs as [$code, $title, $cat, $prio, $status, $cost]) {
+                [$unit, $user] = $units[$code];
+                MaintenanceRequest::create([
+                    'unit_id' => $unit->id, 'raised_by' => $user->id, 'assigned_to' => $peter->id,
+                    'title' => $title, 'category' => $cat, 'priority' => $prio, 'status' => $status, 'cost_cents' => $cost,
+                    'closed_at' => $status === 'closed' ? now()->subDays(3) : null,
+                ]);
             }
         });
     }

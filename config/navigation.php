@@ -1,0 +1,58 @@
+<?php
+
+// Sidebar menu per role, grouped like CHED Ops.
+// 'route' = a page that exists now. 'soon' = a module still being built: it opens a
+// "coming soon" page saying which stage brings it. Move an item from 'soon' to 'route' as each stage lands.
+
+return [
+    'landlord' => [
+        ['group' => 'Overview', 'label' => 'Dashboard', 'route' => 'landlord.dashboard', 'icon' => 'home'],
+        ['group' => 'Overview', 'label' => 'Reports', 'soon' => 'reports', 'icon' => 'chart-bar'],
+
+        ['group' => 'Property', 'label' => 'Properties', 'soon' => 'properties', 'icon' => 'building-office-2'],
+        ['group' => 'Property', 'label' => 'Units & tenants', 'soon' => 'units', 'icon' => 'key'],
+        ['group' => 'Property', 'label' => 'Water readings', 'soon' => 'water', 'icon' => 'beaker'],
+
+        ['group' => 'Money', 'label' => 'Invoices', 'soon' => 'invoices', 'icon' => 'document-text'],
+        ['group' => 'Money', 'label' => 'Payments', 'soon' => 'payments', 'icon' => 'banknotes'],
+        ['group' => 'Money', 'label' => 'QR pay codes', 'soon' => 'qr', 'icon' => 'qr-code'],
+
+        ['group' => 'Operations', 'label' => 'Maintenance', 'soon' => 'maintenance', 'icon' => 'wrench-screwdriver'],
+        ['group' => 'Operations', 'label' => 'Notices & SMS', 'soon' => 'notices', 'icon' => 'megaphone'],
+
+        ['group' => 'Admin', 'label' => 'Caretakers', 'route' => 'landlord.caretakers', 'icon' => 'user-group'],
+        ['group' => 'Admin', 'label' => 'M-Pesa & settings', 'soon' => 'settings', 'icon' => 'cog-6-tooth'],
+    ],
+
+    'caretaker' => [
+        ['group' => 'Overview', 'label' => 'Dashboard', 'route' => 'caretaker.dashboard', 'icon' => 'home'],
+        ['group' => 'Work', 'label' => 'Water readings', 'soon' => 'water', 'icon' => 'beaker'],
+        ['group' => 'Work', 'label' => 'Repairs', 'soon' => 'maintenance', 'icon' => 'wrench-screwdriver'],
+        ['group' => 'Work', 'label' => 'Unpaid rent', 'soon' => 'unpaid', 'icon' => 'exclamation-circle'],
+        ['group' => 'Work', 'label' => 'Record cash', 'soon' => 'cash', 'icon' => 'wallet'],
+    ],
+
+    'tenant' => [
+        ['group' => 'My home', 'label' => 'My rent', 'route' => 'tenant.dashboard', 'icon' => 'home'],
+        ['group' => 'My home', 'label' => 'Payments & receipts', 'soon' => 'receipts', 'icon' => 'receipt-percent'],
+        ['group' => 'My home', 'label' => 'Repairs', 'soon' => 'tenant-repairs', 'icon' => 'wrench-screwdriver'],
+    ],
+
+    // What each coming module does, and the build stage that brings it.
+    'soon' => [
+        'reports' => ['Reports', 6, 'Rent roll, arrears, payments and statements, exported to PDF or Excel.'],
+        'properties' => ['Properties', 2, 'Add buildings, set the water rate per property and assign caretakers.'],
+        'units' => ['Units & tenants', 2, 'Bulk-add units with rent and garbage fee, add tenants, leases, move-in and move-out.'],
+        'water' => ['Water readings', 3, 'Caretakers record each meter monthly; the charge goes on the invoice automatically.'],
+        'invoices' => ['Invoices', 3, 'Monthly invoices with rent, water, garbage and other charges, generated on billing day.'],
+        'payments' => ['Payments', 3, 'M-Pesa STK push and Paybill, automatic matching, unmatched queue, cash approvals.'],
+        'qr' => ['QR pay codes', 3, 'A QR per property and per house so tenants can pay without logging in.'],
+        'maintenance' => ['Maintenance', 5, 'Repair requests with photos, assignment, cost approval and tenant confirmation.'],
+        'notices' => ['Notices & SMS', 4, 'Rent reminders, receipts and notices by SMS and WhatsApp.'],
+        'settings' => ['M-Pesa & settings', 3, 'Connect your Paybill (Daraja keys), penalties, billing day and repair approval limit.'],
+        'unpaid' => ['Unpaid rent', 3, 'Who still owes on your properties, with one-tap SMS reminders.'],
+        'cash' => ['Record cash', 3, 'Record cash payments for the landlord to approve.'],
+        'receipts' => ['Payments & receipts', 3, 'Your payment history and receipts.'],
+        'tenant-repairs' => ['Repairs', 5, 'Report a problem with photos and follow it until it is fixed.'],
+    ],
+];

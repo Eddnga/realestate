@@ -10,40 +10,113 @@ use App\Models\Payment;
 use App\Models\Property;
 use App\Models\Unit;
 use App\Support\CurrentAccount;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * Stage 1 dashboards: real counts from the database. The full screens (collection meter,
- * arrears list, water readings, pay button) arrive with stages 2–6.
- */
 class DashboardController extends Controller
 {
-    public function landlord(): View
+    public function landlord(Request $request, CurrentAccount $current): View
     {
         $period = now()->format('Y-m');
-        $invoices = Invoice::where('period', $period)->whereNotIn('status', ['void', 'draft']);
+        $invoices = fn () => Invoice::where('invoices.period', $period)->whereNotIn('invoices.status', ['void', 'draft']);
 
-        return view('dashboards.landlord', [
-            'properties' => Property::withCount('units')->orderBy('name')->get(),
-            'unitCount' => Unit::count(),
-            'occupied' => Unit::where('status', 'occupied')->count(),
-            'expected' => (int) (clone $invoices)->sum('total_cents'),
-            'outstanding' => (int) (clone $invoices)->sum('balance_cents'),
-            'unmatched' => Payment::where('status', 'unmatched')->count(),
-            'openRepairs' => MaintenanceRequest::whereNotIn('status', ['closed'])->count(),
-        ]);
+        $expected = (int) $invoices()->sum('total_cents');
+        $outstanding = (int) $invoices()->sum('balance_cents');
+        $collected = $expected - $outstanding;
+        $pct = $expected ? (int) round($collected / $expected * 100) : 0;
+        $owingCount = $invoices()->where('balance_cents', '>', 0)->count();
+
+        $unitCount = Unit::count();
+        $occupied = Unit::where('status', 'occupied')->count();
+        $openRepairs = MaintenanceRequest::where('status', '!=', 'closed')->count();
+        $awaitingApproval = MaintenanceRequest::where('status', 'awaiting_approval')->count();
+        $unmatched = Payment::where('status', 'unmatched')->count();
+        $pendingCash = Payment::where('status', 'pending_approval')->count();
+        $missingReadings = Unit::where('status', 'occupied')
+            ->whereDoesntHave('meterReadings', fn ($q) => $q->where('period', $period))->count();
+
+        // Per-property collection for this month
+        $sums = $invoices()
+            ->join('leases', 'leases.id', '=', 'invoices.lease_id')
+            ->join('units', 'units.id', '=', 'leases.unit_id')
+            ->groupBy('units.property_id')
+            ->selectRaw('units.property_id as pid, SUM(invoices.total_cents) as expected, SUM(invoices.balance_cents) as outstanding')
+            ->get()->keyBy('pid');
+
+        $properties = Property::withCount([
+            'units',
+            'units as occupied_count' => fn ($q) => $q->where('status', 'occupied'),
+        ])->orderBy('name')->get()->map(function (Property $p) use ($sums) {
+            $e = (int) ($sums[$p->id]->expected ?? 0);
+            $o = (int) ($sums[$p->id]->outstanding ?? 0);
+
+            return [
+                'name' => $p->name, 'location' => $p->location,
+                'units' => $p->units_count, 'occupied' => $p->occupied_count,
+                'expected' => $e, 'collected' => $e - $o, 'outstanding' => $o,
+                'pct' => $e ? (int) round(($e - $o) / $e * 100) : 0,
+            ];
+        });
+
+        // "Needs your attention": [label, url, tone]
+        $attention = collect([
+            $unmatched ? ["{$unmatched} M-Pesa ".str('payment')->plural($unmatched).' could not be matched to a house', route('soon', 'payments'), 'red'] : null,
+            $pendingCash ? ["{$pendingCash} cash ".str('payment')->plural($pendingCash).' waiting for your approval', route('soon', 'payments'), 'amber'] : null,
+            $awaitingApproval ? ["{$awaitingApproval} repair ".str('cost')->plural($awaitingApproval).' above your limit to approve', route('soon', 'maintenance'), 'amber'] : null,
+            $missingReadings ? ["{$missingReadings} ".str('house')->plural($missingReadings).' still need a water reading this month', route('soon', 'water'), 'blue'] : null,
+            $owingCount ? ["{$owingCount} ".str('tenant')->plural($owingCount).' still owe '.Money::format($outstanding), route('soon', 'payments'), 'zinc'] : null,
+        ])->filter()->values();
+
+        $owing = $invoices()->where('balance_cents', '>', 0)
+            ->with('lease.unit', 'lease.tenant.user')
+            ->orderByDesc('balance_cents')->limit(8)->get();
+
+        $recentPayments = Payment::where('status', 'matched')
+            ->with('lease.unit', 'lease.tenant.user')
+            ->latest('paid_at')->limit(6)->get();
+
+        $cards = [
+            ['Collected this month', Money::format($collected), "{$pct}% of ".Money::format($expected), 'banknotes', $pct],
+            ['Outstanding', Money::format($outstanding), "{$owingCount} ".str('tenant')->plural($owingCount).' owing', 'exclamation-circle', null],
+            ['Occupancy', "{$occupied} / {$unitCount}", ($unitCount - $occupied).' vacant', 'key', $unitCount ? (int) round($occupied / $unitCount * 100) : 0],
+            ['Open repairs', (string) $openRepairs, "{$awaitingApproval} need approval", 'wrench-screwdriver', null],
+        ];
+
+        return view('dashboards.landlord', compact('cards', 'attention', 'properties', 'owing', 'recentPayments', 'pct'));
     }
 
     public function caretaker(Request $request): View
     {
         $propertyIds = $request->user()->visiblePropertyIds(Role::Caretaker);
+        $period = now()->format('Y-m');
+        $inMyProperties = fn ($q) => $q->whereIn('property_id', $propertyIds);
 
-        return view('dashboards.caretaker', [
-            'properties' => Property::visible($propertyIds)->withCount('units')->orderBy('name')->get(),
-            'openRepairs' => MaintenanceRequest::whereHas('unit', fn ($q) => $q->whereIn('property_id', $propertyIds))
-                ->whereNotIn('status', ['closed', 'resolved'])->count(),
-        ]);
+        $properties = Property::visible($propertyIds)->withCount([
+            'units',
+            'units as occupied_count' => fn ($q) => $q->where('status', 'occupied'),
+        ])->orderBy('name')->get();
+
+        $missingReadings = Unit::whereIn('property_id', $propertyIds)->where('status', 'occupied')
+            ->whereDoesntHave('meterReadings', fn ($q) => $q->where('period', $period))
+            ->orderBy('code')->get();
+
+        $repairs = MaintenanceRequest::whereHas('unit', $inMyProperties)
+            ->whereNotIn('status', ['closed', 'resolved'])
+            ->with('unit')->latest()->get();
+
+        $unpaid = Invoice::where('period', $period)->where('balance_cents', '>', 0)
+            ->whereHas('lease.unit', $inMyProperties)
+            ->with('lease.unit', 'lease.tenant.user')->orderByDesc('balance_cents')->get();
+
+        $cards = [
+            ['Houses', (string) $properties->sum('units_count'), $properties->count().' '.str('property')->plural($properties->count()), 'building-office-2'],
+            ['Water readings to do', (string) $missingReadings->count(), 'this month', 'beaker'],
+            ['Open repairs', (string) $repairs->count(), $repairs->where('priority', 'high')->count().' high priority', 'wrench-screwdriver'],
+            ['Tenants owing', (string) $unpaid->count(), Money::format((int) $unpaid->sum('balance_cents')), 'exclamation-circle'],
+        ];
+
+        return view('dashboards.caretaker', compact('cards', 'properties', 'missingReadings', 'repairs', 'unpaid'));
     }
 
     public function tenant(Request $request, CurrentAccount $current): View
@@ -53,9 +126,16 @@ class DashboardController extends Controller
             ->whereHas('tenant', fn ($q) => $q->where('user_id', $request->user()->id))
             ->first();
 
+        $invoice = $lease?->invoices()->with('items')->latest('period')->first();
+        $payments = $lease ? Payment::where('lease_id', $lease->id)->where('status', 'matched')->latest('paid_at')->limit(5)->get() : collect();
+        $repairs = $lease ? MaintenanceRequest::where('unit_id', $lease->unit_id)->latest()->limit(5)->get() : collect();
+
         return view('dashboards.tenant', [
             'lease' => $lease,
+            'invoice' => $invoice,
             'balance' => $lease?->balanceCents() ?? 0,
+            'payments' => $payments,
+            'repairs' => $repairs,
             'account' => $current->account(),
         ]);
     }

@@ -1,63 +1,125 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'RentDesk')</title>
-    @include('layouts.partials.head')
+    @include('partials.head')
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
+<body class="min-h-screen bg-white dark:bg-zinc-800">
 @php
+    $user = auth()->user();
     $role = $currentRole ?? null;
-    $nav = match ($role?->value) {
-        'landlord' => [['landlord.dashboard', 'Overview'], ['landlord.caretakers', 'Caretakers']],
-        'caretaker' => [['caretaker.dashboard', 'Today']],
-        'tenant' => [['tenant.dashboard', 'My rent']],
-        default => [],
-    };
-    $workspaceCount = auth()->user()->memberships()->count();
+    $menu = collect(config('navigation.'.($role?->value ?? 'none'), []))->groupBy('group');
+    $workspaceCount = $user->memberships()->count();
 @endphp
-<header class="sticky top-0 z-10 border-b border-slate-200 bg-white">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-        <a href="{{ route('home') }}" class="flex items-center gap-2 font-extrabold">
-            <span class="inline-block h-7 w-7 rounded-lg bg-brand"></span> RentDesk
-        </a>
-        @if ($currentAccount ?? null)
-            <span class="text-sm text-slate-500">{{ $currentAccount->name }} · {{ $role?->label() }}</span>
-        @endif
-        <div class="ml-auto flex items-center gap-2">
-            @if ($workspaceCount > 1)
-                <a href="{{ route('workspace.choose') }}" class="btn btn-light text-sm">Switch</a>
-            @endif
-            @if (auth()->user()->is_platform_admin)
-                <a href="{{ route('admin.accounts') }}" class="btn btn-light text-sm">Admin</a>
-            @endif
-            <form method="POST" action="{{ route('logout') }}">@csrf
-                <button class="btn btn-light text-sm">Log out</button>
-            </form>
-        </div>
-    </div>
-    @if ($nav)
-        <nav class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">
-            @foreach ($nav as [$route, $label])
-                <a href="{{ route($route) }}"
-                   class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold {{ request()->routeIs($route) ? 'bg-ink text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}</a>
-            @endforeach
-        </nav>
-    @endif
-</header>
 
-<main class="mx-auto max-w-6xl px-4 py-6">
-    @if ($currentAccount?->status === 'trial' && $currentAccount?->trial_ends_at)
-        <div class="mb-4 rounded-xl bg-brand/40 p-3 text-sm">Free trial: {{ max(0, (int) now()->diffInDays($currentAccount->trial_ends_at, false)) }} days left.</div>
+<flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <flux:sidebar.header>
+        <x-app-logo :sidebar="true" href="{{ route('home') }}" />
+        <flux:sidebar.collapse class="lg:hidden" />
+    </flux:sidebar.header>
+
+    <flux:sidebar.nav>
+        @foreach ($menu as $heading => $items)
+            <flux:sidebar.group :heading="$heading" class="grid">
+                @foreach ($items as $item)
+                    @if (isset($item['route']))
+                        <flux:sidebar.item :icon="$item['icon']" :href="route($item['route'])" :current="request()->routeIs($item['route'])">
+                            {{ $item['label'] }}
+                        </flux:sidebar.item>
+                    @else
+                        <flux:sidebar.item :icon="$item['icon']" :href="route('soon', $item['soon'])" :current="request()->is('soon/'.$item['soon'])" badge="Soon">
+                            {{ $item['label'] }}
+                        </flux:sidebar.item>
+                    @endif
+                @endforeach
+            </flux:sidebar.group>
+        @endforeach
+
+        @if ($user->is_platform_admin)
+            <flux:sidebar.group heading="Platform" class="grid">
+                <flux:sidebar.item icon="shield-check" :href="route('admin.accounts')" :current="request()->routeIs('admin.*')">All accounts</flux:sidebar.item>
+            </flux:sidebar.group>
+        @endif
+    </flux:sidebar.nav>
+
+    <flux:spacer />
+
+    {{-- Current account and role, like CHED Ops' "Your role" card --}}
+    @if ($currentAccount ?? null)
+        <div class="mx-1 hidden rounded-lg border border-zinc-200 bg-white px-3 py-2 lg:block dark:border-zinc-700 dark:bg-zinc-800">
+            <div class="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Your role</div>
+            <div class="flex items-center gap-2">
+                <span class="size-2 rounded-full bg-green-600"></span>
+                <span class="text-sm font-semibold text-zinc-800 dark:text-white">{{ $role?->label() }}</span>
+            </div>
+            <div class="truncate text-xs text-zinc-500">{{ $currentAccount->name }}</div>
+            @if ($workspaceCount > 1)
+                <flux:button size="xs" icon="arrows-right-left" :href="route('workspace.choose')" class="mt-2 w-full">Switch role</flux:button>
+            @endif
+        </div>
     @endif
+
+    <flux:dropdown position="bottom" align="start" class="hidden lg:block">
+        <flux:sidebar.profile :name="$user->name" :initials="$user->initials()" icon:trailing="chevrons-up-down" />
+        <flux:menu>
+            <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+                <flux:avatar :name="$user->name" :initials="$user->initials()" />
+                <div class="grid flex-1 text-start text-sm leading-tight">
+                    <flux:heading class="truncate">{{ $user->name }}</flux:heading>
+                    <flux:text class="truncate">{{ \App\Support\Phone::display($user->phone) }}</flux:text>
+                </div>
+            </div>
+            <flux:menu.separator />
+            <form method="POST" action="{{ route('logout') }}" class="w-full">
+                @csrf
+                <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer">Log out</flux:menu.item>
+            </form>
+        </flux:menu>
+    </flux:dropdown>
+</flux:sidebar>
+
+{{-- Phones: top bar with menu button and profile --}}
+<flux:header class="lg:hidden">
+    <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+    <flux:spacer />
+    <flux:dropdown position="top" align="end">
+        <flux:profile :initials="$user->initials()" icon-trailing="chevron-down" />
+        <flux:menu>
+            <div class="px-1 py-1.5 text-sm">
+                <flux:heading class="truncate">{{ $user->name }}</flux:heading>
+                <flux:text class="truncate text-xs font-semibold">{{ $role?->label() }}@if ($currentAccount ?? null) · {{ $currentAccount->name }}@endif</flux:text>
+            </div>
+            @if ($workspaceCount > 1)
+                <flux:menu.separator />
+                <flux:menu.item :href="route('workspace.choose')" icon="arrows-right-left">Switch role</flux:menu.item>
+            @endif
+            <flux:menu.separator />
+            <form method="POST" action="{{ route('logout') }}" class="w-full">
+                @csrf
+                <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer">Log out</flux:menu.item>
+            </form>
+        </flux:menu>
+    </flux:dropdown>
+</flux:header>
+
+<flux:main>
+    @if (($currentAccount ?? null)?->status === 'trial' && $currentAccount->trial_ends_at)
+        <div class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-900/20 dark:text-amber-200">
+            <flux:icon.sparkles variant="mini" />
+            Free trial: {{ max(0, (int) now()->diffInDays($currentAccount->trial_ends_at, false)) }} days left.
+        </div>
+    @endif
+
     @if (session('status'))
-        <div class="mb-4 rounded-xl bg-white p-3 text-sm shadow-sm ring-1 ring-slate-200">{{ session('status') }}</div>
+        <div class="mb-4 rounded-lg border border-green-300 bg-green-50 px-4 py-2 text-sm text-green-900 dark:border-green-700/60 dark:bg-green-900/20 dark:text-green-200">{{ session('status') }}</div>
     @endif
+
     @if ($errors->any())
-        <div class="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 ring-1 ring-red-200">{{ $errors->first() }}</div>
+        <div class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-700/60 dark:bg-red-900/20 dark:text-red-200">{{ $errors->first() }}</div>
     @endif
+
     @yield('content')
-</main>
+</flux:main>
+
+@fluxScripts
 </body>
 </html>
