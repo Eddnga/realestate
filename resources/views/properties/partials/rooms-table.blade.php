@@ -47,12 +47,12 @@
                     <flux:dropdown align="end">
                         <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" aria-label="Room actions" />
                         <flux:menu>
-                            <flux:menu.item icon="pencil-square" :href="route('units.edit', $u->id)">Edit room</flux:menu.item>
+                            <flux:menu.item icon="pencil-square" :href="route('landlord.units.edit', $u->id)">Edit room</flux:menu.item>
                             @if ($lease)
                                 <flux:menu.item icon="user" :href="route('tenants.show', $lease->tenant_id)">Tenant & move-out</flux:menu.item>
                             @else
                                 <flux:menu.item icon="user-plus" onclick="openModal('move-in', {unit_id: {{ $u->id }}})">Move in tenant</flux:menu.item>
-                                <form method="POST" action="{{ route('units.destroy', $u->id) }}" onsubmit="return confirm(@js('Delete room '.$u->code.'?'))">
+                                <form method="POST" action="{{ route('landlord.units.destroy', $u->id) }}" onsubmit="return confirm(@js('Delete room '.$u->code.'?'))">
                                     @csrf @method('DELETE')
                                     <flux:menu.item as="button" type="submit" icon="trash" variant="danger" class="w-full">Delete room</flux:menu.item>
                                 </form>

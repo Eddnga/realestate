@@ -9,7 +9,7 @@
         <flux:text>Prices come from the unit type; you can set a different price for this room only. Changes apply from the next invoice. A current tenant's rent is set on their lease.</flux:text>
     </div>
 
-    <form method="POST" action="{{ route('units.update', $unit->id) }}" class="flex flex-col gap-5 rounded-xl border border-zinc-200 p-6 dark:border-zinc-700"
+    <form method="POST" action="{{ route('landlord.units.update', $unit->id) }}" class="flex flex-col gap-5 rounded-xl border border-zinc-200 p-6 dark:border-zinc-700"
           x-data="{ types: @js($types->mapWithKeys(fn ($t) => [$t->id => ['rent' => $t->rent_cents / 100, 'garbage' => $t->garbage_fee_cents / 100, 'deposit' => $t->deposit_cents / 100]])),
                     applyType(id) { const t = this.types[id]; if (! t) return;
                         this.$root.querySelector('input[name=rent]').value = t.rent;

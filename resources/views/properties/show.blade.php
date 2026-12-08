@@ -75,7 +75,7 @@
                                 <flux:menu>
                                     <flux:menu.item icon="pencil-square" onclick="openModal('edit-unit-type-{{ $t->id }}')">Edit prices</flux:menu.item>
                                     @if ($t->units_count === 0)
-                                        <form method="POST" action="{{ route('unit-types.destroy', $t->id) }}" onsubmit="return confirm(@js('Remove '.$t->name.'?'))">
+                                        <form method="POST" action="{{ route('landlord.unit-types.destroy', $t->id) }}" onsubmit="return confirm(@js('Remove '.$t->name.'?'))">
                                             @csrf @method('DELETE')
                                             <flux:menu.item as="button" type="submit" icon="trash" variant="danger" class="w-full">Remove type</flux:menu.item>
                                         </form>
@@ -127,7 +127,7 @@
 
 {{-- Add a unit type --}}
 <flux:modal name="add-unit-type" class="w-full max-w-lg">
-    <form method="POST" action="{{ route('unit-types.store', $property->id) }}" class="flex flex-col gap-5" data-modal-form="add-unit-type">
+    <form method="POST" action="{{ route('landlord.unit-types.store', $property->id) }}" class="flex flex-col gap-5" data-modal-form="add-unit-type">
         @csrf
         <input type="hidden" name="_modal" value="add-unit-type">
         <div>
@@ -156,7 +156,7 @@
 {{-- Edit each type's prices --}}
 @foreach ($types as $t)
     <flux:modal name="edit-unit-type-{{ $t->id }}" class="w-full max-w-lg">
-        <form method="POST" action="{{ route('unit-types.update', $t->id) }}" class="flex flex-col gap-5" data-modal-form="edit-unit-type-{{ $t->id }}">
+        <form method="POST" action="{{ route('landlord.unit-types.update', $t->id) }}" class="flex flex-col gap-5" data-modal-form="edit-unit-type-{{ $t->id }}">
             @csrf @method('PUT')
             <input type="hidden" name="_modal" value="edit-unit-type-{{ $t->id }}">
             <flux:heading size="lg">Edit {{ $t->name }}</flux:heading>
@@ -192,7 +192,7 @@
             <div class="flex justify-end"><flux:button variant="primary" onclick="Flux.modal('add-rooms').close(); openModal('add-unit-type')">Add unit type</flux:button></div>
         </div>
     @else
-        <form method="POST" action="{{ route('units.store', $property->id) }}" class="flex flex-col gap-5" data-modal-form="add-rooms"
+        <form method="POST" action="{{ route('landlord.units.store', $property->id) }}" class="flex flex-col gap-5" data-modal-form="add-rooms"
               x-data="{ types: @js($types->mapWithKeys(fn ($t) => [$t->id => ['rent' => Money::format($t->rent_cents), 'garbage' => Money::format($t->garbage_fee_cents), 'deposit' => Money::format($t->deposit_cents)]])), type: @js((string) old('unit_type_id', session('openAddRooms', $types->first()->id))) }">
             @csrf
             <input type="hidden" name="_modal" value="add-rooms">

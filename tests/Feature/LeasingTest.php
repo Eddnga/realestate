@@ -157,6 +157,18 @@ class LeasingTest extends TestCase
         $this->assertSame(900000, $units['G2']->rent_cents); // empty: new price
     }
 
+    public function test_property_and_room_pages_load(): void
+    {
+        $typeId = $this->addType();
+        $this->actingAs($this->landlord)->post("/landlord/properties/{$this->property->id}/units", ['labels' => 'A1-A2', 'unit_type_id' => $typeId]);
+        $unit = $this->units()->first();
+
+        foreach (['/landlord/properties', "/landlord/properties/{$this->property->id}", "/landlord/units/{$unit->id}/edit",
+            "/landlord/properties/{$this->property->id}/edit", '/tenants', '/tenants/move-in'] as $url) {
+            $this->actingAs($this->landlord)->get($url)->assertOk();
+        }
+    }
+
     public function test_caretaker_needs_permission_to_add_tenants(): void
     {
         $peter = User::create(['name' => 'Peter', 'phone' => '254711000002']);
