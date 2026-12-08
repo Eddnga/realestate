@@ -8,16 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Laravel's default users table: add phone login, allow users without email or password
-        // (tenants and caretakers sign in with phone + OTP).
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('phone', 20)->nullable()->unique()->after('name'); // stored as 2547XXXXXXXX
-            $table->string('email')->nullable()->change();
-            $table->string('password')->nullable()->change();
-            $table->boolean('is_platform_admin')->default(false)->after('password');
-            $table->timestamp('last_login_at')->nullable();
-        });
-
         // One user can belong to many accounts, with a role in each.
         Schema::create('account_user', function (Blueprint $table) {
             $table->id();
@@ -45,8 +35,5 @@ return new class extends Migration
     {
         Schema::dropIfExists('otp_codes');
         Schema::dropIfExists('account_user');
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['phone', 'is_platform_admin', 'last_login_at']);
-        });
     }
 };

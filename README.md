@@ -1,7 +1,7 @@
 # RentDesk: Stage 1 (Foundation)
 
 Accounts, roles, multi-tenancy and login for the rental management SaaS.
-These files go on top of a fresh Laravel project. No extra Composer packages are needed for stage 1.
+A complete Laravel 13 app: clone, install and run. No extra Composer packages beyond Laravel itself.
 
 ## What's in stage 1
 
@@ -20,26 +20,27 @@ These files go on top of a fresh Laravel project. No extra Composer packages are
   home, platform admin account list.
 - **Demo data** matching the clickable prototype, plus feature tests.
 
-## Setup
+## Setup on your PC
 
-Needs PHP 8.2+, Composer, MySQL 8 (or SQLite for a quick try). Built for Laravel 12 or newer.
+Needs PHP 8.3+, Composer and MySQL 8 (or SQLite for a quick try). Laravel 13.
 
 ```bash
-composer create-project laravel/laravel rentdesk
-cd rentdesk
-# copy these folders over the new project, replacing files when asked:
-#   app/  bootstrap/  database/  resources/  routes/  tests/
+git clone https://github.com/Eddnga/realestate.git   # or: git pull, if you already have it
+cd realestate
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-In `.env`:
+Database in `.env`. Quickest is SQLite: leave `DB_CONNECTION=sqlite` and create the file with
+`touch database/database.sqlite` (Windows: `type nul > database\database.sqlite`). For MySQL:
 
 ```
-APP_NAME=RentDesk
-APP_TIMEZONE=Africa/Nairobi
 DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
 DB_DATABASE=rentdesk
-DB_USERNAME=...
-DB_PASSWORD=...
+DB_USERNAME=root
+DB_PASSWORD=
 ```
 
 Then:
@@ -47,10 +48,22 @@ Then:
 ```bash
 php artisan migrate --seed     # demo data loads when APP_ENV=local
 php artisan test
-php artisan serve
+php artisan serve              # open http://localhost:8000
 ```
 
-Delete Laravel's default `resources/views/welcome.blade.php` if you like; `/` now goes to the login page.
+## Deploying to a server
+
+Same steps on the server, with these differences:
+
+- `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-domain`, MySQL details. Run `key:generate` once only.
+- `composer install --no-dev --optimize-autoloader`, then `php artisan migrate --force`,
+  `php artisan db:seed --force` (plans + admin only; demo data is skipped outside local), `php artisan optimize`.
+- Point the web server at the `public/` folder, with HTTPS (Safaricom callbacks require it).
+- From stage 3 on: a queue worker (`php artisan queue:work`) and a cron entry every minute for
+  `php artisan schedule:run`. Laravel Forge or Ploi set both up for you.
+- Each update: `git pull && composer install --no-dev -o && php artisan migrate --force && php artisan optimize`.
+
+Every push to `main` runs the tests on GitHub (Actions tab).
 
 ## Demo logins (APP_ENV=local)
 
