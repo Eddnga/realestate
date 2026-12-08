@@ -11,9 +11,11 @@ use App\Http\Controllers\Landlord\SettingsController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\PayController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\WaterReadingController;
 use App\Http\Controllers\Landlord\PropertyController;
+use App\Http\Controllers\Landlord\QrCodeController;
 use App\Http\Controllers\Landlord\UnitController;
 use App\Http\Controllers\Landlord\UnitTypeController;
 use App\Http\Controllers\TenantController;
@@ -62,6 +64,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/properties/{property}/edit', [PropertyController::class, 'edit'])->whereNumber('property')->name('properties.edit');
         Route::put('/properties/{property}', [PropertyController::class, 'update'])->whereNumber('property')->name('properties.update');
         Route::delete('/properties/{property}', [PropertyController::class, 'destroy'])->whereNumber('property')->name('properties.destroy');
+
+        Route::get('/qr-codes', [QrCodeController::class, 'index'])->name('qr');
+        Route::get('/qr-codes/{property}/print', [QrCodeController::class, 'print'])->whereNumber('property')->name('qr.print');
+        Route::post('/qr-codes/units/{unit}/reset', [QrCodeController::class, 'resetUnit'])->whereNumber('unit')->name('qr.reset-unit');
+        Route::post('/qr-codes/properties/{property}/reset', [QrCodeController::class, 'resetProperty'])->whereNumber('property')->name('qr.reset-property');
 
         Route::post('/properties/{property}/unit-types', [UnitTypeController::class, 'store'])->whereNumber('property')->name('unit-types.store');
         Route::put('/unit-types/{type}', [UnitTypeController::class, 'update'])->whereNumber('type')->name('unit-types.update');
@@ -160,6 +167,6 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-// ---- Public QR pay pages (built in stage 3; names reserved so Unit::payUrl() works) ----
-Route::get('/pay/u/{token}', fn () => abort(404))->name('pay.unit');
-Route::get('/pay/p/{token}', fn () => abort(404))->name('pay.property');
+// ---- Public QR pay pages (no login; amount due and Paybill details only) ----
+Route::get('/pay/u/{token}', [PayController::class, 'unit'])->middleware('throttle:60,1')->name('pay.unit');
+Route::get('/pay/p/{token}', [PayController::class, 'property'])->middleware('throttle:30,1')->name('pay.property');

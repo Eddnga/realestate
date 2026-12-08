@@ -15,7 +15,7 @@ return [
 
         ['group' => 'Money', 'label' => 'Invoices', 'route' => 'invoices.index', 'also' => ['invoices.*'], 'icon' => 'document-text'],
         ['group' => 'Money', 'label' => 'Payments', 'route' => 'payments.index', 'also' => ['payments.*'], 'icon' => 'banknotes'],
-        ['group' => 'Money', 'label' => 'QR pay codes', 'soon' => 'qr', 'icon' => 'qr-code'],
+        ['group' => 'Money', 'label' => 'QR pay codes', 'route' => 'landlord.qr', 'also' => ['landlord.qr.*'], 'icon' => 'qr-code'],
 
         ['group' => 'Operations', 'label' => 'Maintenance', 'route' => 'maintenance.index', 'also' => ['maintenance.*'], 'icon' => 'wrench-screwdriver'],
         ['group' => 'Operations', 'label' => 'Notices & SMS', 'route' => 'notices.index', 'also' => ['notices.*'], 'icon' => 'megaphone'],

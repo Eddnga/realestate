@@ -184,6 +184,16 @@ Add property, add units, move in tenant, record payment, add caretaker, report a
 move out. Each form lives once in `resources/views/forms` and is used by both its modal and a fallback page.
 `openModal('move-in', {unit_id: 5})` opens a modal pre-filled; a form that fails validation reopens with the errors.
 
+## QR pay codes (done, works without Daraja)
+
+- **Landlord > QR pay codes**: one QR per property (for the gate; asks the house number) and one per house
+  (inside the door or on the lease). Print a sticker sheet per property. "New code" retires a sticker that was misused;
+  moving a tenant out makes a new house code automatically.
+- **Public pay page** (`/pay/u/{token}`, `/pay/p/{token}`, no login, rate limited): house code, amount due with the
+  breakdown, and the Paybill steps with copy buttons. Never shows the tenant's name, phone or history.
+  Vacant houses and wrong numbers say "couldn't find". Set the Paybill/Till in Settings so it shows.
+- QR images are drawn in the browser (qrcode-generator from cdnjs), so no PHP package is needed.
+
 ## Next
 
-Automatic M-Pesa (Daraja STK push, Paybill confirmations, QR pay pages) and online renewal, when you're ready.
+Automatic M-Pesa (Daraja STK push on the pay page, Paybill confirmations) and online renewal, when you're ready.
