@@ -5,6 +5,9 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Landlord\CaretakerController;
+use App\Http\Controllers\Landlord\PropertyController;
+use App\Http\Controllers\Landlord\UnitController;
+use App\Http\Controllers\TenantController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +45,29 @@ Route::middleware('auth')->group(function () {
         Route::post('/caretakers', [CaretakerController::class, 'store'])->name('caretakers.store');
         Route::put('/caretakers/{membership}', [CaretakerController::class, 'update'])->whereNumber('membership')->name('caretakers.update');
         Route::delete('/caretakers/{membership}', [CaretakerController::class, 'destroy'])->whereNumber('membership')->name('caretakers.destroy');
+
+        Route::get('/properties', [PropertyController::class, 'index'])->name('properties');
+        Route::get('/properties/new', [PropertyController::class, 'create'])->name('properties.create');
+        Route::post('/properties', [PropertyController::class, 'store'])->name('properties.store');
+        Route::get('/properties/{property}', [PropertyController::class, 'show'])->whereNumber('property')->name('properties.show');
+        Route::get('/properties/{property}/edit', [PropertyController::class, 'edit'])->whereNumber('property')->name('properties.edit');
+        Route::put('/properties/{property}', [PropertyController::class, 'update'])->whereNumber('property')->name('properties.update');
+        Route::delete('/properties/{property}', [PropertyController::class, 'destroy'])->whereNumber('property')->name('properties.destroy');
+
+        Route::post('/properties/{property}/units', [UnitController::class, 'store'])->whereNumber('property')->name('units.store');
+        Route::get('/units/{unit}/edit', [UnitController::class, 'edit'])->whereNumber('unit')->name('units.edit');
+        Route::put('/units/{unit}', [UnitController::class, 'update'])->whereNumber('unit')->name('units.update');
+        Route::delete('/units/{unit}', [UnitController::class, 'destroy'])->whereNumber('unit')->name('units.destroy');
+    });
+
+    // Tenants: landlords, and caretakers for their own properties
+    Route::prefix('tenants')->name('tenants.')->middleware('role:landlord,caretaker')->group(function () {
+        Route::get('/', [TenantController::class, 'index'])->name('index');
+        Route::get('/move-in', [TenantController::class, 'create'])->name('create');
+        Route::post('/', [TenantController::class, 'store'])->name('store');
+        Route::get('/{tenant}', [TenantController::class, 'show'])->whereNumber('tenant')->name('show');
+        Route::get('/{tenant}/documents/{index}', [TenantController::class, 'document'])->whereNumber(['tenant', 'index'])->name('document');
+        Route::post('/leases/{lease}/move-out', [TenantController::class, 'moveOut'])->whereNumber('lease')->name('move-out');
     });
 
     Route::prefix('caretaker')->name('caretaker.')->middleware('role:caretaker')->group(function () {

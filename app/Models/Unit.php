@@ -14,7 +14,7 @@ class Unit extends Model
     use BelongsToAccount;
 
     protected $fillable = [
-        'property_id', 'label', 'type', 'rent_cents', 'garbage_fee_cents',
+        'property_id', 'label', 'floor', 'type', 'rent_cents', 'garbage_fee_cents',
         'deposit_cents', 'meter_no', 'status',
     ];
 

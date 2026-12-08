@@ -49,6 +49,7 @@ Then:
 
 ```bash
 php artisan migrate --seed     # demo data loads when APP_ENV=local
+php artisan storage:link       # so property photos show
 php artisan test
 php artisan serve              # open http://localhost:8000
 ```
@@ -105,7 +106,17 @@ Africa's Talking gets plugged in at stage 4 by binding a new `SmsSender` in `App
 - The UI uses Livewire + Flux with the same sidebar layout, colours and dashboard pattern as CHED Ops.
   Menu items for modules not built yet open a "coming in stage N" page (`config/navigation.php`).
 
-## Next: stage 2
+## Stage 2 (done): properties, units, tenants
 
-Properties and units (bulk add, garbage fee per unit), tenants and leases (move-in/out, deposits, documents),
-caretaker "can add tenants" switch in action.
+- **Properties**: add/edit with photo, water rate, minimum water charge and the missing-reading rule.
+  The short code (e.g. SUN) is fixed once set, because it is part of every Paybill account number.
+- **Units**: add one, or many at once with ranges like `A1-A6, B1-B6` or `101-120`; garbage fee and deposit per unit;
+  plan unit limits enforced; units with tenant history can't be deleted.
+- **Tenants**: move in (creates their phone login, lease, documents, welcome SMS), searchable tenant list,
+  tenant page with lease, invoices, payments and documents, move out (final reading, deposit refund, new QR link).
+- **Caretakers** see tenants on their properties and can move tenants in only if the landlord allows it.
+
+## Next: stage 3
+
+Billing and M-Pesa: monthly invoices (rent, water, garbage, charges), water readings screen, Daraja STK push
+and Paybill callbacks, matching, unmatched queue, cash approvals, QR pay pages.

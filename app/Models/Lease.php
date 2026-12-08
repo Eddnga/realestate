@@ -12,8 +12,9 @@ class Lease extends Model
     use BelongsToAccount;
 
     protected $fillable = [
-        'unit_id', 'tenant_id', 'start_date', 'end_date', 'rent_cents', 'deposit_cents',
-        'billing_day', 'opening_reading', 'notice_days', 'notice_given_on', 'status',
+        'unit_id', 'tenant_id', 'start_date', 'end_date', 'rent_cents', 'deposit_cents', 'deposit_refund_cents',
+        'billing_day', 'opening_reading', 'closing_reading', 'notice_days', 'notice_given_on', 'status',
+        'move_out_note', 'created_by',
     ];
 
     protected function casts(): array

@@ -22,7 +22,7 @@
             <flux:sidebar.group :heading="$heading" class="grid">
                 @foreach ($items as $item)
                     @if (isset($item['route']))
-                        <flux:sidebar.item :icon="$item['icon']" :href="route($item['route'])" :current="request()->routeIs($item['route'])">
+                        <flux:sidebar.item :icon="$item['icon']" :href="route($item['route'])" :current="request()->routeIs($item['route'], ...($item['also'] ?? []))">
                             {{ $item['label'] }}
                         </flux:sidebar.item>
                     @else

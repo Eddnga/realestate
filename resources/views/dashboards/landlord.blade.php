@@ -26,7 +26,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <flux:button :href="route('soon', 'notices')" icon="megaphone">Send notice</flux:button>
-            <flux:button :href="route('soon', 'units')" icon="plus" variant="primary">Add tenant</flux:button>
+            <flux:button :href="route('tenants.create')" icon="plus" variant="primary">Add tenant</flux:button>
         </div>
     </div>
 
@@ -127,7 +127,7 @@
             <div class="{{ $box }}">
                 <div class="mb-3 flex items-center justify-between">
                     <flux:heading size="lg">Vacant units</flux:heading>
-                    <a href="{{ route('soon', 'units') }}" class="{{ $more }}" aria-label="All units"><flux:icon.arrow-up-right variant="micro" /></a>
+                    <a href="{{ route('landlord.properties') }}" class="{{ $more }}" aria-label="All units"><flux:icon.arrow-up-right variant="micro" /></a>
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
                     @forelse ($vacantUnits as $v)
@@ -136,6 +136,9 @@
                             <div class="flex items-start justify-between gap-2 p-3 text-sm">
                                 <div><div class="font-semibold">{{ $v->code }}</div><div class="text-xs text-zinc-500">{{ $v->property->name }}</div></div>
                                 <div class="text-right"><div class="font-semibold whitespace-nowrap">{{ Money::format($v->rent_cents) }}</div><div class="text-xs text-zinc-500">{{ $v->type }}</div></div>
+                            </div>
+                            <div class="border-t border-zinc-200 px-3 py-2 dark:border-zinc-700">
+                                <a href="{{ route('tenants.create', ['unit' => $v->id]) }}" class="text-sm font-medium underline">Move a tenant in</a>
                             </div>
                         </div>
                     @empty
@@ -195,7 +198,7 @@
                                 <flux:heading size="lg">{{ $sp->name }}</flux:heading>
                                 <flux:text class="text-xs">{{ $sp->location }}</flux:text>
                             </div>
-                            <a href="{{ route('soon', 'properties') }}" class="{{ $more }}" aria-label="Open property"><flux:icon.arrow-up-right variant="micro" /></a>
+                            <a href="{{ route('landlord.properties.show', $sp->id) }}" class="{{ $more }}" aria-label="Open property"><flux:icon.arrow-up-right variant="micro" /></a>
                         </div>
 
                         <div class="mt-4 grid grid-cols-4 gap-2">

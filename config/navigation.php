@@ -9,8 +9,8 @@ return [
         ['group' => 'Overview', 'label' => 'Dashboard', 'route' => 'landlord.dashboard', 'icon' => 'home'],
         ['group' => 'Overview', 'label' => 'Reports', 'soon' => 'reports', 'icon' => 'chart-bar'],
 
-        ['group' => 'Property', 'label' => 'Properties', 'soon' => 'properties', 'icon' => 'building-office-2'],
-        ['group' => 'Property', 'label' => 'Units & tenants', 'soon' => 'units', 'icon' => 'key'],
+        ['group' => 'Property', 'label' => 'Properties', 'route' => 'landlord.properties', 'also' => ['landlord.properties.*', 'landlord.units.*'], 'icon' => 'building-office-2'],
+        ['group' => 'Property', 'label' => 'Tenants', 'route' => 'tenants.index', 'also' => ['tenants.*'], 'icon' => 'users'],
         ['group' => 'Property', 'label' => 'Water readings', 'soon' => 'water', 'icon' => 'beaker'],
 
         ['group' => 'Money', 'label' => 'Invoices', 'soon' => 'invoices', 'icon' => 'document-text'],
@@ -26,6 +26,7 @@ return [
 
     'caretaker' => [
         ['group' => 'Overview', 'label' => 'Dashboard', 'route' => 'caretaker.dashboard', 'icon' => 'home'],
+        ['group' => 'Work', 'label' => 'Tenants', 'route' => 'tenants.index', 'also' => ['tenants.*'], 'icon' => 'users'],
         ['group' => 'Work', 'label' => 'Water readings', 'soon' => 'water', 'icon' => 'beaker'],
         ['group' => 'Work', 'label' => 'Repairs', 'soon' => 'maintenance', 'icon' => 'wrench-screwdriver'],
         ['group' => 'Work', 'label' => 'Unpaid rent', 'soon' => 'unpaid', 'icon' => 'exclamation-circle'],
