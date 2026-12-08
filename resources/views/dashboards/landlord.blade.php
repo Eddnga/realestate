@@ -26,7 +26,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <flux:button :href="route('soon', 'notices')" icon="megaphone">Send notice</flux:button>
-            <flux:button :href="route('tenants.create')" icon="plus" variant="primary">Add tenant</flux:button>
+            <flux:modal.trigger name="move-in"><flux:button icon="plus" variant="primary">Move in tenant</flux:button></flux:modal.trigger>
         </div>
     </div>
 
@@ -102,7 +102,7 @@
             <div class="{{ $box }}">
                 <div class="mb-3 flex items-center justify-between">
                     <flux:heading size="lg">New repair requests</flux:heading>
-                    <a href="{{ route('soon', 'maintenance') }}" class="{{ $more }}" aria-label="All repairs"><flux:icon.arrow-up-right variant="micro" /></a>
+                    <a href="{{ route('maintenance.index') }}" class="{{ $more }}" aria-label="All repairs"><flux:icon.arrow-up-right variant="micro" /></a>
                 </div>
                 <div class="grid gap-3 md:grid-cols-3">
                     @forelse ($newRequests as $r)
@@ -138,7 +138,7 @@
                                 <div class="text-right"><div class="font-semibold whitespace-nowrap">{{ Money::format($v->rent_cents) }}</div><div class="text-xs text-zinc-500">{{ $v->type }}</div></div>
                             </div>
                             <div class="border-t border-zinc-200 px-3 py-2 dark:border-zinc-700">
-                                <a href="{{ route('tenants.create', ['unit' => $v->id]) }}" class="text-sm font-medium underline">Move a tenant in</a>
+                                <button type="button" onclick="openModal('move-in', {unit_id: {{ $v->id }}})" class="text-sm font-medium underline">Move a tenant in</button>
                             </div>
                         </div>
                     @empty
@@ -222,7 +222,7 @@
                     <div class="border-t border-zinc-200 p-5 dark:border-zinc-700">
                         <div class="mb-3 flex items-center justify-between">
                             <flux:heading>Repairs</flux:heading>
-                            <a href="{{ route('soon', 'maintenance') }}" class="{{ $more }}" aria-label="All repairs"><flux:icon.arrow-up-right variant="micro" /></a>
+                            <a href="{{ route('maintenance.index') }}" class="{{ $more }}" aria-label="All repairs"><flux:icon.arrow-up-right variant="micro" /></a>
                         </div>
                         <div class="flex items-center gap-5">
                             <div class="relative size-28 shrink-0">
@@ -299,4 +299,5 @@
         </div>
     </div>
 </div>
+@include('modals.move-in')
 @endsection

@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
+use App\Models\MaintenanceUpdate;
 use App\Models\Membership;
 use App\Models\MeterReading;
 use App\Models\Plan;
@@ -139,11 +140,28 @@ class DemoSeeder extends Seeder
             ];
             foreach ($repairs as [$code, $title, $cat, $prio, $status, $cost, $desc]) {
                 [$unit, $user] = $units[$code];
-                MaintenanceRequest::create([
+                $r = MaintenanceRequest::forceCreate([
                     'unit_id' => $unit->id, 'raised_by' => $user->id, 'assigned_to' => $peter->id,
                     'title' => $title, 'description' => $desc, 'category' => $cat, 'priority' => $prio, 'status' => $status, 'cost_cents' => $cost,
+                    'resolved_at' => $status === 'closed' ? now()->subDays(4) : null,
                     'closed_at' => $status === 'closed' ? now()->subDays(3) : null,
+                    'created_at' => now()->subDays(match ($status) { 'closed' => 6, 'awaiting_approval' => 3, 'in_progress' => 2, default => 1 }),
                 ]);
+                $steps = [['open', $user->id, 'Reported']];
+                if (in_array($status, ['in_progress', 'awaiting_approval', 'closed'])) {
+                    $steps[] = ['in_progress', $peter->id, 'Work started'];
+                }
+                if ($status === 'awaiting_approval') {
+                    $steps[] = ['awaiting_approval', $peter->id, 'Fixed, cost needs approval. Cost KES 7,500. New pump capacitor and fitting.'];
+                }
+                if ($status === 'closed') {
+                    $steps[] = ['resolved', $peter->id, 'Marked fixed. Cost KES 350. Replaced the bulb.'];
+                    $steps[] = ['closed', $user->id, 'Tenant confirmed it\'s fixed'];
+                }
+                foreach ($steps as $i => [$st, $by, $note]) {
+                    MaintenanceUpdate::forceCreate(['maintenance_request_id' => $r->id, 'user_id' => $by, 'status' => $st, 'note' => $note,
+                        'created_at' => $r->created_at->copy()->addHours($i * 5)]);
+                }
             }
         });
     }

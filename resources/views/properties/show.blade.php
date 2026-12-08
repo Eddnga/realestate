@@ -89,7 +89,7 @@
                                     <span class="whitespace-nowrap">{{ $lease->tenant->user->name }}</span>
                                 </a>
                             @else
-                                <a href="{{ route('tenants.create', ['unit' => $u->id]) }}" class="text-sm font-medium underline">Move in tenant</a>
+                                <button type="button" onclick="openModal('move-in', {unit_id: {{ $u->id }}})" class="text-sm font-medium underline">Move in tenant</button>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">{{ Money::format($lease?->rent_cents ?? $u->rent_cents) }}</td>
@@ -104,7 +104,7 @@
                                     @if ($lease)
                                         <flux:menu.item icon="user" :href="route('tenants.show', $lease->tenant_id)">Tenant & move-out</flux:menu.item>
                                     @else
-                                        <flux:menu.item icon="user-plus" :href="route('tenants.create', ['unit' => $u->id])">Move in tenant</flux:menu.item>
+                                        <flux:menu.item icon="user-plus" onclick="openModal('move-in', {unit_id: {{ $u->id }}})">Move in tenant</flux:menu.item>
                                         <form method="POST" action="{{ route('units.destroy', $u->id) }}" onsubmit="return confirm(@js('Delete unit '.$u->code.'?'))">
                                             @csrf @method('DELETE')
                                             <flux:menu.item as="button" type="submit" icon="trash" variant="danger" class="w-full">Delete unit</flux:menu.item>
@@ -134,8 +134,9 @@
 
 {{-- Add one or many units --}}
 <flux:modal name="add-units" class="w-full max-w-lg">
-    <form method="POST" action="{{ route('units.store', $property->id) }}" class="flex flex-col gap-5">
+    <form method="POST" action="{{ route('units.store', $property->id) }}" class="flex flex-col gap-5" data-modal-form="add-units">
         @csrf
+        <input type="hidden" name="_modal" value="add-units">
         <div>
             <flux:heading size="lg">Add units to {{ $property->name }}</flux:heading>
             <flux:text class="mt-1">Add one unit, or many with the same rent at once.</flux:text>
@@ -166,8 +167,5 @@
     </form>
 </flux:modal>
 
-{{-- Re-open the form if it came back with errors --}}
-@if ($errors->has('labels') || $errors->has('rent'))
-    <script>document.addEventListener('DOMContentLoaded', () => setTimeout(() => window.Flux?.modal('add-units').show(), 50));</script>
-@endif
+@include('modals.move-in')
 @endsection

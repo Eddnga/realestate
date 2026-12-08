@@ -128,6 +128,23 @@
     @yield('content')
 </flux:main>
 
+{{-- Modals: open one pre-filled (openModal('move-in', {unit_id: 5})), and reopen it if the form came back with errors --}}
+<script>
+    window.openModal = (name, values = {}) => {
+        const form = document.querySelector(`[data-modal-form="${name}"]`);
+        if (form) {
+            for (const [key, value] of Object.entries(values)) {
+                const field = form.querySelector(`[name="${key}"]`);
+                if (field) { field.value = value; field.dispatchEvent(new Event('change', { bubbles: true })); }
+            }
+        }
+        window.Flux?.modal(name).show();
+    };
+</script>
+@if ($errors->any() && old('_modal'))
+    <script>document.addEventListener('DOMContentLoaded', () => setTimeout(() => window.Flux?.modal(@js(old('_modal'))).show(), 60));</script>
+@endif
+
 @fluxScripts
 </body>
 </html>

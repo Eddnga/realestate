@@ -17,7 +17,7 @@ return [
         ['group' => 'Money', 'label' => 'Payments', 'route' => 'payments.index', 'also' => ['payments.*'], 'icon' => 'banknotes'],
         ['group' => 'Money', 'label' => 'QR pay codes', 'soon' => 'qr', 'icon' => 'qr-code'],
 
-        ['group' => 'Operations', 'label' => 'Maintenance', 'soon' => 'maintenance', 'icon' => 'wrench-screwdriver'],
+        ['group' => 'Operations', 'label' => 'Maintenance', 'route' => 'maintenance.index', 'also' => ['maintenance.*'], 'icon' => 'wrench-screwdriver'],
         ['group' => 'Operations', 'label' => 'Notices & SMS', 'soon' => 'notices', 'icon' => 'megaphone'],
 
         ['group' => 'Admin', 'label' => 'Caretakers', 'route' => 'landlord.caretakers', 'icon' => 'user-group'],
@@ -28,7 +28,7 @@ return [
         ['group' => 'Overview', 'label' => 'Dashboard', 'route' => 'caretaker.dashboard', 'icon' => 'home'],
         ['group' => 'Work', 'label' => 'Tenants', 'route' => 'tenants.index', 'also' => ['tenants.*'], 'icon' => 'users'],
         ['group' => 'Work', 'label' => 'Water readings', 'route' => 'water.index', 'icon' => 'beaker'],
-        ['group' => 'Work', 'label' => 'Repairs', 'soon' => 'maintenance', 'icon' => 'wrench-screwdriver'],
+        ['group' => 'Work', 'label' => 'Repairs', 'route' => 'maintenance.index', 'also' => ['maintenance.*'], 'icon' => 'wrench-screwdriver'],
         ['group' => 'Work', 'label' => 'Unpaid rent', 'soon' => 'unpaid', 'icon' => 'exclamation-circle'],
         ['group' => 'Work', 'label' => 'Record cash', 'route' => 'payments.create', 'icon' => 'wallet'],
     ],
@@ -36,7 +36,7 @@ return [
     'tenant' => [
         ['group' => 'My home', 'label' => 'My rent', 'route' => 'tenant.dashboard', 'icon' => 'home'],
         ['group' => 'My home', 'label' => 'Payments & receipts', 'soon' => 'receipts', 'icon' => 'receipt-percent'],
-        ['group' => 'My home', 'label' => 'Repairs', 'soon' => 'tenant-repairs', 'icon' => 'wrench-screwdriver'],
+        ['group' => 'My home', 'label' => 'Repairs', 'route' => 'maintenance.index', 'also' => ['maintenance.*'], 'icon' => 'wrench-screwdriver'],
     ],
 
     // What each coming module does, and the build stage that brings it.

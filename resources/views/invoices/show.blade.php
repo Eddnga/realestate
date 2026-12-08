@@ -20,7 +20,7 @@
                 </form>
             @endif
             @if ($invoice->balance_cents > 0 && ! in_array($invoice->status, ['void', 'draft']))
-                <flux:button size="sm" variant="primary" icon="banknotes" :href="route('payments.create', ['lease' => $lease->id])">Record payment</flux:button>
+                <flux:button size="sm" variant="primary" icon="banknotes" onclick="openModal('record-payment', {lease_id: {{ $lease->id }}, amount: {{ (int) ($invoice->balance_cents / 100) }}})">Record payment</flux:button>
             @endif
             @if ($editable)
                 <form method="POST" action="{{ route('invoices.void', $invoice->id) }}" onsubmit="return confirm('Void this invoice? Payments on it go back to the tenant\'s credit.')">@csrf
@@ -65,21 +65,9 @@
         </table>
 
         @if ($editable)
-            <details class="mt-4">
-                <summary class="cursor-pointer text-sm font-medium">Add a charge, penalty or adjustment</summary>
-                <form method="POST" action="{{ route('invoices.items.store', $invoice->id) }}" class="mt-3 grid gap-3 sm:grid-cols-[1fr_140px_150px_auto] sm:items-end">
-                    @csrf
-                    <flux:input name="description" label="Description" placeholder="e.g. Late payment fee" required />
-                    <flux:input name="amount" type="number" step="1" label="Amount (KES)" description="Negative to reduce" required />
-                    <flux:select name="type" label="Type">
-                        <flux:select.option value="charge">Charge</flux:select.option>
-                        <flux:select.option value="penalty">Penalty</flux:select.option>
-                        <flux:select.option value="adjustment">Adjustment</flux:select.option>
-                    </flux:select>
-                    <flux:button type="submit">Add</flux:button>
-                    <label class="flex items-center gap-2 text-sm sm:col-span-4"><input type="checkbox" name="recurring" value="1" class="accent-zinc-800"> Charge this every month (e.g. parking)</label>
-                </form>
-            </details>
+            <flux:modal.trigger name="add-line">
+                <flux:button size="sm" icon="plus" class="mt-4">Add a charge, penalty or adjustment</flux:button>
+            </flux:modal.trigger>
         @endif
     </div>
 
@@ -98,4 +86,33 @@
         @endif
     </div>
 </div>
+@if ($editable)
+    <flux:modal name="add-line" class="w-full max-w-md">
+        <form method="POST" action="{{ route('invoices.items.store', $invoice->id) }}" class="flex flex-col gap-5">
+            @csrf
+            <input type="hidden" name="_modal" value="add-line">
+            <div>
+                <flux:heading size="lg">Add a line to this invoice</flux:heading>
+                <flux:text class="mt-1">Use a negative amount to reduce the invoice.</flux:text>
+            </div>
+            <flux:input name="description" label="Description" placeholder="e.g. Late payment fee" :value="old('description')" required />
+            <div class="grid gap-5 sm:grid-cols-2">
+                <flux:input name="amount" type="number" step="1" label="Amount (KES)" :value="old('amount')" required />
+                <flux:select name="type" label="Type">
+                    <flux:select.option value="charge">Charge</flux:select.option>
+                    <flux:select.option value="penalty">Penalty</flux:select.option>
+                    <flux:select.option value="adjustment">Adjustment</flux:select.option>
+                </flux:select>
+            </div>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="recurring" value="1" class="accent-zinc-800"> Charge this every month (e.g. parking)</label>
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button variant="ghost">Cancel</flux:button></flux:modal.close>
+                <flux:button type="submit" variant="primary">Add line</flux:button>
+            </div>
+        </form>
+    </flux:modal>
+@endif
+@if ($invoice->balance_cents > 0 && ! in_array($invoice->status, ['void', 'draft']))
+    @include('modals.record-payment')
+@endif
 @endsection

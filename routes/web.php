@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Landlord\CaretakerController;
 use App\Http\Controllers\Landlord\InvoiceController;
 use App\Http\Controllers\Landlord\SettingsController;
+use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\WaterReadingController;
 use App\Http\Controllers\Landlord\PropertyController;
@@ -90,6 +91,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/water', [WaterReadingController::class, 'index'])->name('water.index');
         Route::post('/water', [WaterReadingController::class, 'store'])->name('water.store');
         Route::post('/water/{reading}/confirm', [WaterReadingController::class, 'confirm'])->whereNumber('reading')->name('water.confirm');
+    });
+
+    // Repairs: everyone, each seeing their own scope
+    Route::prefix('repairs')->name('maintenance.')->middleware('role:landlord,caretaker,tenant')->group(function () {
+        Route::get('/', [MaintenanceController::class, 'index'])->name('index');
+        Route::get('/new', [MaintenanceController::class, 'create'])->name('create');
+        Route::post('/', [MaintenanceController::class, 'store'])->name('store');
+        Route::get('/{repair}', [MaintenanceController::class, 'show'])->whereNumber('repair')->name('show');
+        Route::post('/{repair}/{action}', [MaintenanceController::class, 'act'])->whereNumber('repair')
+            ->whereIn('action', ['start', 'note', 'resolve', 'approve', 'reject', 'assign', 'confirm', 'reopen', 'cancel'])->name('act');
+        Route::get('/{repair}/photos/{update}/{index}', [MaintenanceController::class, 'photo'])->whereNumber(['repair', 'update', 'index'])->name('photo');
     });
 
     // Tenants: landlords, and caretakers for their own properties

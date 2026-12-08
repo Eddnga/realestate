@@ -10,7 +10,7 @@
             <flux:heading size="xl">Properties</flux:heading>
             <flux:text>{{ $properties->count() }} {{ Str::plural('property', $properties->count()) }} · {{ $properties->sum('units_count') }} units</flux:text>
         </div>
-        <flux:button :href="route('landlord.properties.create')" icon="plus" variant="primary">Add property</flux:button>
+        <flux:modal.trigger name="add-property"><flux:button icon="plus" variant="primary">Add property</flux:button></flux:modal.trigger>
     </div>
 
     <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -49,9 +49,10 @@
                 <flux:icon.building-office-2 class="mx-auto size-10 text-zinc-400" />
                 <flux:heading size="lg" class="mt-3">Add your first property</flux:heading>
                 <flux:text class="mt-1">A building, a plot of bedsitters or a row of shops. You'll add its units next.</flux:text>
-                <flux:button :href="route('landlord.properties.create')" icon="plus" variant="primary" class="mt-4">Add property</flux:button>
+                <flux:modal.trigger name="add-property"><flux:button icon="plus" variant="primary" class="mt-4">Add property</flux:button></flux:modal.trigger>
             </div>
         @endforelse
     </div>
 </div>
+@include('modals.add-property')
 @endsection

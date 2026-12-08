@@ -131,8 +131,23 @@ Africa's Talking gets plugged in at stage 4 by binding a new `SmsSender` in `App
 
 Server cron (needed for the daily invoices): `* * * * * cd /path/to/realestate && php artisan schedule:run >> /dev/null 2>&1`
 
+## Stage 4 (done): maintenance
+
+- Tenants report a problem (type, urgency, details, up to 5 photos) for their own house; caretakers and landlords
+  can report for any house they look after. The property's caretaker is assigned and gets an SMS; urgent ones
+  also go to the landlord.
+- Steps: start work → updates with photos → mark fixed with cost and who pays → tenant confirms or reopens.
+  A caretaker's cost above the landlord's limit waits for approval. Damage charged to the tenant goes on their
+  invoice (this month's if still open, otherwise next month's). Unanswered fixes close after 3 days
+  (`rentdesk:close-repairs`, 07:00). Landlords can reassign. Every step is on a timeline.
+
+## All add/create actions open in modals
+
+Add property, add units, move in tenant, record payment, add caretaker, report a problem, add an invoice line,
+move out. Each form lives once in `resources/views/forms` and is used by both its modal and a fallback page.
+`openModal('move-in', {unit_id: 5})` opens a modal pre-filled; a form that fails validation reopens with the errors.
+
 ## Next
 
-Stage 4: maintenance (repair requests with photos, assignment, cost approval, tenant confirmation).
 Stage 5: notices and SMS (Africa's Talking), reminders. Stage 6: reports and exports.
 Later: automatic M-Pesa (Daraja STK push, Paybill confirmations, QR pay pages).

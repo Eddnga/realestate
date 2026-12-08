@@ -19,9 +19,14 @@
                 </flux:text>
             </div>
         </div>
+        <div class="flex items-center gap-4">
+        @if ($current && $isLandlord)
+            <flux:button size="sm" icon="banknotes" variant="primary" onclick="openModal('record-payment', {lease_id: {{ $current->id }}})">Record payment</flux:button>
+        @endif
         <div class="text-right">
             <div class="text-xs text-zinc-500">Balance</div>
             <div class="text-2xl font-bold whitespace-nowrap {{ $balance ? 'text-red-600 dark:text-red-400' : '' }}">{{ Money::format($balance) }}</div>
+        </div>
         </div>
     </div>
 
@@ -133,6 +138,7 @@
     <flux:modal name="move-out" class="w-full max-w-md">
         <form method="POST" action="{{ route('tenants.move-out', $current->id) }}" class="flex flex-col gap-5">
             @csrf
+            <input type="hidden" name="_modal" value="move-out">
             <div>
                 <flux:heading size="lg">Move {{ $tenant->user->name }} out of {{ $current->unit->code }}</flux:heading>
                 <flux:text class="mt-1">The unit becomes vacant and gets a new QR pay link. Any unpaid balance stays on their record.</flux:text>
@@ -148,8 +154,8 @@
             </div>
         </form>
     </flux:modal>
-    @if ($errors->hasAny(['end_date', 'closing_reading', 'deposit_refund']))
-        <script>document.addEventListener('DOMContentLoaded', () => setTimeout(() => window.Flux?.modal('move-out').show(), 50));</script>
-    @endif
+@endif
+@if ($current && $isLandlord)
+    @include('modals.record-payment')
 @endif
 @endsection

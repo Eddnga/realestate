@@ -65,7 +65,7 @@ class DashboardController extends Controller
         $attention = collect([
             $unmatched ? ["{$unmatched} M-Pesa ".str('payment')->plural($unmatched).' could not be matched to a house', route('payments.index'), 'red'] : null,
             $pendingCash ? ["{$pendingCash} cash ".str('payment')->plural($pendingCash).' waiting for your approval', route('payments.index'), 'amber'] : null,
-            $awaitingApproval ? ["{$awaitingApproval} repair ".str('cost')->plural($awaitingApproval).' above your limit to approve', route('soon', 'maintenance'), 'amber'] : null,
+            $awaitingApproval ? ["{$awaitingApproval} repair ".str('cost')->plural($awaitingApproval).' above your limit to approve', route('maintenance.index'), 'amber'] : null,
             $flagged ? ["{$flagged} unusually high water ".str('reading')->plural($flagged).' to check', route('water.index'), 'amber'] : null,
             $drafts ? ["{$drafts} ".str('invoice')->plural($drafts).' waiting for a water reading before sending', route('invoices.index', ['status' => 'draft']), 'blue'] : null,
             $missingReadings ? ["{$missingReadings} ".str('house')->plural($missingReadings).' still need a water reading this month', route('water.index'), 'blue'] : null,

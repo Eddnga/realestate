@@ -60,7 +60,7 @@
                 </div>
 
                 <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
-                    <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">My repairs</flux:heading><flux:button size="sm" icon="plus" :href="route('soon', 'tenant-repairs')">Report a problem</flux:button></div>
+                    <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">My repairs</flux:heading><flux:modal.trigger name="report-problem"><flux:button size="sm" icon="plus">Report a problem</flux:button></flux:modal.trigger></div>
                     @forelse ($repairs as $r)
                         <div class="flex items-center justify-between border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">
                             <div><div class="font-medium">{{ $r->title }}</div><div class="text-xs text-zinc-500">{{ $r->created_at->format('j M') }}</div></div>
@@ -74,4 +74,7 @@
         </div>
     @endif
 </div>
+@if ($lease)
+    @include('modals.report-problem')
+@endif
 @endsection

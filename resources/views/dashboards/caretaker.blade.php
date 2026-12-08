@@ -27,7 +27,7 @@
 
     <div class="grid gap-6 lg:grid-cols-2">
         <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
-            <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">Repairs to handle</flux:heading><a href="{{ route('soon', 'maintenance') }}" class="text-sm underline">All repairs</a></div>
+            <div class="mb-2 flex items-center justify-between"><flux:heading size="lg">Repairs to handle</flux:heading><a href="{{ route('maintenance.index') }}" class="text-sm underline">All repairs</a></div>
             @forelse ($repairs as $r)
                 <div class="flex items-center justify-between gap-3 border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">
                     <div>

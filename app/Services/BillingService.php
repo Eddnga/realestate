@@ -81,8 +81,12 @@ class BillingService
                 }
             }
 
-            foreach ($lease->charges->where('recurring', true) as $charge) {
+            // Monthly charges (parking...) every time; one-off charges (e.g. a repair) once
+            foreach ($lease->charges as $charge) {
                 $this->addItem($invoice, 'charge', $charge->name, $charge->amount_cents);
+                if (! $charge->recurring) {
+                    $charge->delete();
+                }
             }
 
             // Deposit goes on a new tenant's first invoice (moved in this month or last)
@@ -224,6 +228,21 @@ class BillingService
         $allocated = (int) PaymentAllocation::whereIn('payment_id', Payment::where('lease_id', $lease->id)->select('id'))->sum('amount_cents');
 
         return max(0, $paid - $allocated);
+    }
+
+    /** A one-off charge: on this month's invoice if it's still open, otherwise on the next one. */
+    public function chargeOnce(Lease $lease, string $description, int $amountCents): void
+    {
+        $invoice = Invoice::where('lease_id', $lease->id)->where('period', self::currentPeriod())
+            ->whereIn('status', ['draft', 'open', 'partial'])->first();
+
+        if ($invoice) {
+            $this->addItem($invoice, 'charge', $description, $amountCents);
+            $this->recalculate($invoice);
+            $this->applyCredit($lease);
+        } else {
+            \App\Models\Charge::create(['lease_id' => $lease->id, 'name' => $description, 'amount_cents' => $amountCents, 'recurring' => false]);
+        }
     }
 
     public function void(Invoice $invoice): void

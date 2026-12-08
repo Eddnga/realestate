@@ -11,7 +11,7 @@
             <flux:text>{{ $leases->total() }} {{ $status === 'past' ? 'past' : ($status === 'all' ? '' : 'current') }} {{ Str::plural('tenant', $leases->total()) }}</flux:text>
         </div>
         @if ($canAdd)
-            <flux:button :href="route('tenants.create')" icon="user-plus" variant="primary">Move in tenant</flux:button>
+            <flux:modal.trigger name="move-in"><flux:button icon="user-plus" variant="primary">Move in tenant</flux:button></flux:modal.trigger>
         @endif
     </div>
 
@@ -79,7 +79,7 @@
                     <tr><td colspan="7" class="px-4 py-10 text-center">
                         <flux:text>{{ $search ? 'No tenant matches "'.$search.'".' : 'No tenants here yet.' }}</flux:text>
                         @if ($canAdd && ! $search)
-                            <flux:button :href="route('tenants.create')" icon="user-plus" variant="primary" class="mt-3">Move in tenant</flux:button>
+                            <flux:modal.trigger name="move-in"><flux:button icon="user-plus" variant="primary" class="mt-3">Move in tenant</flux:button></flux:modal.trigger>
                         @endif
                     </td></tr>
                 @endforelse
@@ -88,4 +88,7 @@
     </div>
     {{ $leases->links() }}
 </div>
+@if ($canAdd)
+    @include('modals.move-in')
+@endif
 @endsection

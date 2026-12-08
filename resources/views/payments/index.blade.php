@@ -12,7 +12,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <form method="GET"><flux:input type="month" name="period" :value="$period" onchange="this.form.submit()" class="w-44" /></form>
-            <flux:button :href="route('payments.create')" icon="plus" variant="primary">Record payment</flux:button>
+            <flux:modal.trigger name="record-payment"><flux:button icon="plus" variant="primary">Record payment</flux:button></flux:modal.trigger>
         </div>
     </div>
 
@@ -64,4 +64,5 @@
         </table>
     </div>
 </div>
+@include('modals.record-payment')
 @endsection
