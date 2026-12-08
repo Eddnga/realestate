@@ -25,7 +25,7 @@
             <flux:text>{{ now()->format('F Y') }} · {{ $pct }}% of rent collected</flux:text>
         </div>
         <div class="flex flex-wrap gap-2">
-            <flux:button :href="route('soon', 'notices')" icon="megaphone">Send notice</flux:button>
+            <flux:button :href="route('notices.index', ['new' => 1])" icon="megaphone">Send notice</flux:button>
             <flux:modal.trigger name="move-in"><flux:button icon="plus" variant="primary">Move in tenant</flux:button></flux:modal.trigger>
         </div>
     </div>

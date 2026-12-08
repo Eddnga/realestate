@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountPagesController;
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -8,6 +9,8 @@ use App\Http\Controllers\Landlord\CaretakerController;
 use App\Http\Controllers\Landlord\InvoiceController;
 use App\Http\Controllers\Landlord\SettingsController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\WaterReadingController;
 use App\Http\Controllers\Landlord\PropertyController;
@@ -84,12 +87,36 @@ Route::middleware('auth')->group(function () {
         Route::post('/payments/{payment}/approve', [PaymentController::class, 'approve'])->whereNumber('payment')->name('payments.approve');
         Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject'])->whereNumber('payment')->name('payments.reject');
 
+        Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
+        Route::get('/notices/preview', [NoticeController::class, 'preview'])->name('notices.preview');
+        Route::post('/notices', [NoticeController::class, 'store'])->name('notices.store');
+        Route::get('/sms', [NoticeController::class, 'messages'])->name('notices.messages');
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export/{report}', [ReportController::class, 'export'])->whereIn('report', ['rent-roll', 'arrears', 'payments'])->name('reports.export');
+
+        Route::get('/plan', [AccountPagesController::class, 'plan'])->name('plan');
+
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     });
 
+    // Statements and receipts: landlord, caretaker (their properties), tenant (their own)
+    Route::middleware('role:landlord,caretaker,tenant')->group(function () {
+        Route::get('/statements/{lease}', [ReportController::class, 'statement'])->whereNumber('lease')->name('reports.statement');
+        Route::get('/receipts/{payment}', [ReportController::class, 'receipt'])->whereNumber('payment')->name('reports.receipt');
+    });
+
+    Route::get('/my-payments', [AccountPagesController::class, 'tenantPayments'])->middleware('role:tenant')->name('tenant.payments');
+    Route::get('/unpaid', [AccountPagesController::class, 'unpaid'])->middleware('role:caretaker')->name('caretaker.unpaid');
+
+    Route::get('/profile', [AccountPagesController::class, 'profile'])->name('profile.edit');
+    Route::put('/profile', [AccountPagesController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profile/password', [AccountPagesController::class, 'updatePassword'])->name('profile.password');
+
     // Landlord, or caretaker with "Can record cash"
     Route::middleware('role:landlord,caretaker')->group(function () {
+        Route::post('/invoices/{invoice}/remind', [AccountPagesController::class, 'remind'])->whereNumber('invoice')->name('invoices.remind');
         Route::get('/payments/record', [PaymentController::class, 'create'])->name('payments.create');
         Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
 
@@ -129,6 +156,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->middleware('platform.admin')->group(function () {
         Route::get('/accounts', [AccountController::class, 'index'])->name('accounts');
+        Route::put('/accounts/{account}', [AccountController::class, 'update'])->whereNumber('account')->name('accounts.update');
     });
 });
 

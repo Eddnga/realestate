@@ -141,6 +141,43 @@ Server cron (needed for the daily invoices): `* * * * * cd /path/to/realestate &
   invoice (this month's if still open, otherwise next month's). Unanswered fixes close after 3 days
   (`rentdesk:close-repairs`, 07:00). Landlords can reassign. Every step is on a timeline.
 
+## Unit types
+
+Each property has unit types (Bedsitter, 1 Bedroom, 2 Bedroom, Shop...) with rent, garbage fee and deposit.
+Rooms are added under a type with labels (A1-A6) and take its prices. Changing a type's prices can apply to
+empty rooms, all rooms (current tenants from their next invoice) or only new rooms.
+
+## Stage 5 (done): notices, SMS, reminders, late fees
+
+- **SMS** go through Africa's Talking when `AT_USERNAME` and `AT_API_KEY` are set in `.env` (`AT_ENV=sandbox|live`,
+  optional `AT_SENDER_ID`); otherwise they're written to the log. Each landlord account has **SMS credits**
+  (1 per 160 characters); with none left, messages are skipped and shown as "Skipped". Login codes don't use credits.
+- **Notices**: send to all tenants, one property, or those who owe; `{name}` and `{unit}` fill in per tenant;
+  live count of tenants and credits before sending. **All SMS sent** page with status and errors.
+- **Reminders** (`rentdesk:reminders`, 08:00): X days before the due date and on chosen days after it, once each.
+- **Late fee**: fixed amount or % of the invoice, added once after N days late. Set in Settings.
+- Caretakers have an **Unpaid rent** page with a "Send reminder" button.
+
+## Stage 6 (done): reports, statements, receipts, plans, profile
+
+- **Reports**: rent billed vs collected (12 months), arrears by how late, by property (occupancy, owing, repair
+  spend), rent roll. **CSV exports** (open in Excel): rent roll, arrears, payments by month.
+- **Statements and receipts**: printable pages (Print or save as PDF) for landlords, caretakers and the tenant themselves.
+  Tenants have a **Payments & receipts** page.
+- **Plan page** for landlords: plan, units used, trial or renewal date, SMS credits.
+  `rentdesk:subscriptions` (00:30): ended trial/plan → 7 days grace → read-only (tenants can still pay).
+- **Platform admin**: search accounts; record a renewal (plan + months), extend a trial, add SMS credits, change status.
+- **Profile**: name, email, set or change password (everyone can still log in by SMS code).
+
+## Scheduled jobs
+
+| Time | Command | What |
+| --- | --- | --- |
+| 00:30 | `rentdesk:subscriptions` | Trials/plans → grace → read-only |
+| 06:00 | `rentdesk:invoices` | Monthly invoices on each billing day |
+| 07:00 | `rentdesk:close-repairs` | Close fixed repairs the tenant didn't answer |
+| 08:00 | `rentdesk:reminders` | Rent reminders and late fees |
+
 ## All add/create actions open in modals
 
 Add property, add units, move in tenant, record payment, add caretaker, report a problem, add an invoice line,
@@ -149,5 +186,4 @@ move out. Each form lives once in `resources/views/forms` and is used by both it
 
 ## Next
 
-Stage 5: notices and SMS (Africa's Talking), reminders. Stage 6: reports and exports.
-Later: automatic M-Pesa (Daraja STK push, Paybill confirmations, QR pay pages).
+Automatic M-Pesa (Daraja STK push, Paybill confirmations, QR pay pages) and online renewal, when you're ready.

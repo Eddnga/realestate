@@ -23,6 +23,7 @@ class LogSmsSender implements SmsSender
             'template' => $template,
             'body' => $message,
             'status' => 'sent',
+            'segments' => SmsSegments::count($message),
         ]);
 
         return null;

@@ -38,7 +38,7 @@ class DemoSeeder extends Seeder
             'plan_id' => Plan::where('slug', 'growth')->value('id'),
             'status' => 'trial',
             'trial_ends_at' => now()->addDays(14),
-            'sms_balance' => 50,
+            'sms_balance' => 500,
             'paybill_display' => '522 533',
         ]);
 

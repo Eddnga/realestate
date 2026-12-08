@@ -13,6 +13,7 @@ class Account extends Model
     protected $fillable = [
         'name', 'plan_id', 'status', 'trial_ends_at', 'renews_at',
         'sms_balance', 'repair_approval_limit_cents', 'paybill_display',
+        'reminder_days_before', 'reminder_days_after', 'late_fee_type', 'late_fee_value', 'late_fee_after_days', 'grace_ends_at',
     ];
 
     protected function casts(): array
@@ -20,6 +21,7 @@ class Account extends Model
         return [
             'trial_ends_at' => 'datetime',
             'renews_at' => 'datetime',
+            'grace_ends_at' => 'datetime',
         ];
     }
 
@@ -56,6 +58,23 @@ class Account extends Model
     public function mpesaCredential(): HasOne
     {
         return $this->hasOne(MpesaCredential::class)->withoutGlobalScope('account');
+    }
+
+    /** @return int[] days after the due date to send a reminder */
+    public function reminderDaysAfter(): array
+    {
+        return collect(explode(',', (string) $this->reminder_days_after))
+            ->map(fn ($d) => (int) trim($d))->filter(fn ($d) => $d > 0 && $d <= 60)->unique()->sort()->values()->all();
+    }
+
+    /** Late fee for an invoice of this size (cents), 0 when off. */
+    public function lateFeeFor(int $invoiceTotalCents): int
+    {
+        return match ($this->late_fee_type) {
+            'flat' => (int) $this->late_fee_value,
+            'percent' => (int) round($invoiceTotalCents * $this->late_fee_value / 10000),
+            default => 0,
+        };
     }
 
     /** Landlords can still be paid by tenants in read-only mode, but can't add data. */

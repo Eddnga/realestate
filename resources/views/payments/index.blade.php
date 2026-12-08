@@ -12,6 +12,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <form method="GET"><flux:input type="month" name="period" :value="$period" onchange="this.form.submit()" class="w-44" /></form>
+            <flux:button :href="route('reports.export', ['report' => 'payments', 'month' => $period])" icon="arrow-down-tray">CSV</flux:button>
             <flux:modal.trigger name="record-payment"><flux:button icon="plus" variant="primary">Record payment</flux:button></flux:modal.trigger>
         </div>
     </div>
@@ -45,7 +46,7 @@
     <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
         <table class="w-full text-sm">
             <thead class="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900">
-                <tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Tenant</th><th class="px-4 py-3">House</th><th class="px-4 py-3">Method</th><th class="px-4 py-3">Reference</th><th class="px-4 py-3 text-right">Amount</th></tr>
+                <tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Tenant</th><th class="px-4 py-3">House</th><th class="px-4 py-3">Method</th><th class="px-4 py-3">Reference</th><th class="px-4 py-3 text-right">Amount</th><th class="px-4 py-3"></th></tr>
             </thead>
             <tbody>
                 @forelse ($payments as $p)
@@ -56,9 +57,10 @@
                         <td class="px-4 py-3">{{ PaymentService::label($p->method) }}</td>
                         <td class="px-4 py-3 text-zinc-500">{{ $p->mpesa_code ?? $p->account_ref }}{{ $p->status === 'rejected' ? ' · rejected' : '' }}</td>
                         <td class="px-4 py-3 text-right font-semibold whitespace-nowrap {{ $p->status === 'rejected' ? 'line-through' : 'text-green-700 dark:text-green-400' }}">{{ Money::format($p->amount_cents) }}</td>
+                        <td class="px-4 py-3 text-right">@if ($p->status === 'matched' && $p->lease)<a href="{{ route('reports.receipt', $p->id) }}" class="text-sm underline">Receipt</a>@endif</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-4 py-10 text-center text-zinc-500">No payments recorded this month.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-10 text-center text-zinc-500">No payments recorded this month.</td></tr>
                 @endforelse
             </tbody>
         </table>

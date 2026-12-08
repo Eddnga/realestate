@@ -11,11 +11,11 @@ class Invoice extends Model
 {
     use BelongsToAccount;
 
-    protected $fillable = ['lease_id', 'period', 'due_date', 'total_cents', 'balance_cents', 'status'];
+    protected $fillable = ['lease_id', 'period', 'due_date', 'total_cents', 'balance_cents', 'status', 'reminders_sent', 'late_fee_applied_at'];
 
     protected function casts(): array
     {
-        return ['due_date' => 'date'];
+        return ['due_date' => 'date', 'reminders_sent' => 'array', 'late_fee_applied_at' => 'datetime'];
     }
 
     public function lease(): BelongsTo

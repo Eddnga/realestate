@@ -69,6 +69,7 @@
                 </div>
             </div>
             <flux:menu.separator />
+            <flux:menu.item icon="user" :href="route('profile.edit')">Profile & password</flux:menu.item>
             <flux:menu.item icon="moon" x-data x-on:click="$flux.dark = ! $flux.dark" class="w-full cursor-pointer">
                 <span x-text="$flux.dark ? 'Light theme' : 'Dark theme'">Dark theme</span>
             </flux:menu.item>
@@ -97,6 +98,7 @@
                 <flux:menu.item :href="route('workspace.choose')" icon="arrows-right-left">Switch role</flux:menu.item>
             @endif
             <flux:menu.separator />
+            <flux:menu.item icon="user" :href="route('profile.edit')">Profile & password</flux:menu.item>
             <flux:menu.item icon="moon" x-data x-on:click="$flux.dark = ! $flux.dark" class="w-full cursor-pointer">
                 <span x-text="$flux.dark ? 'Light theme' : 'Dark theme'">Dark theme</span>
             </flux:menu.item>

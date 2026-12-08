@@ -120,11 +120,14 @@
 
             {{-- Payments --}}
             <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
-                <flux:heading size="lg" class="mb-2">Payments</flux:heading>
+                <div class="mb-2 flex items-center justify-between">
+                    <flux:heading size="lg">Payments</flux:heading>
+                    @if ($current)<a href="{{ route('reports.statement', $current->id) }}" class="text-sm underline">Statement</a>@endif
+                </div>
                 @forelse ($payments as $pay)
                     <div class="flex items-center justify-between border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">
                         <div><div class="font-medium">{{ Money::format($pay->amount_cents) }}</div><div class="text-xs text-zinc-500">{{ $pay->paid_at->format('j M Y') }}{{ $pay->mpesa_code ? ' · '.$pay->mpesa_code : '' }}</div></div>
-                        <span class="text-xs text-zinc-500">{{ ['stk' => 'M-Pesa', 'paybill' => 'Paybill', 'qr_stk' => 'QR', 'cash' => 'Cash', 'bank' => 'Bank'][$pay->method] ?? $pay->method }}</span>
+                        <span class="text-xs text-zinc-500">{{ \App\Services\PaymentService::label($pay->method) }}@if ($pay->status === 'matched') · <a href="{{ route('reports.receipt', $pay->id) }}" class="underline">Receipt</a>@endif</span>
                     </div>
                 @empty
                     <flux:text class="text-sm">No payments yet.</flux:text>

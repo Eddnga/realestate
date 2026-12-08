@@ -26,6 +26,11 @@ class Payment extends Model
         return $this->belongsTo(Lease::class);
     }
 
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+
     public function allocations(): HasMany
     {
         return $this->hasMany(PaymentAllocation::class);

@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+
+    'africastalking' => [
+        'username' => env('AT_USERNAME'),
+        'api_key' => env('AT_API_KEY'),
+        'sender_id' => env('AT_SENDER_ID'),
+        'env' => env('AT_ENV', 'sandbox'), // sandbox or live
+    ],
+
 ];

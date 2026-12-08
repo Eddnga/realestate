@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Contracts\SmsSender;
+use App\Services\Sms\AfricasTalkingSmsSender;
+use App\Services\Sms\CreditedSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Support\CurrentAccount;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -17,7 +19,15 @@ class AppServiceProvider extends ServiceProvider
         // scoped = one instance per request (and reset between queued jobs).
         $this->app->scoped(CurrentAccount::class);
 
-        $this->app->bind(SmsSender::class, LogSmsSender::class);
+        // Real SMS when Africa's Talking is configured, otherwise written to the log.
+        // Landlord messages use the account's SMS credits either way.
+        $this->app->bind(SmsSender::class, function () {
+            $inner = config('services.africastalking.api_key') && config('services.africastalking.username')
+                ? new AfricasTalkingSmsSender
+                : new LogSmsSender;
+
+            return new CreditedSmsSender($inner);
+        });
     }
 
     public function boot(): void
