@@ -14,7 +14,7 @@ class Unit extends Model
     use BelongsToAccount;
 
     protected $fillable = [
-        'property_id', 'label', 'floor', 'type', 'rent_cents', 'garbage_fee_cents',
+        'property_id', 'unit_type_id', 'label', 'floor', 'type', 'rent_cents', 'garbage_fee_cents',
         'deposit_cents', 'meter_no', 'status',
     ];
 
@@ -30,6 +30,11 @@ class Unit extends Model
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);
+    }
+
+    public function unitType(): BelongsTo
+    {
+        return $this->belongsTo(UnitType::class);
     }
 
     public function leases(): HasMany

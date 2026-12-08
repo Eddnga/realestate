@@ -50,10 +50,12 @@ class PropertyController extends Controller
 
     public function show(int $property): View
     {
-        $property = Property::with('caretakers')->findOrFail($property);
+        $property = Property::with(['caretakers', 'unitTypes' => fn ($q) => $q->withCount([
+            'units', 'units as occupied_count' => fn ($u) => $u->where('status', 'occupied'),
+        ])])->findOrFail($property);
 
         $units = $property->units()
-            ->with(['activeLease.tenant.user'])
+            ->with(['activeLease.tenant.user', 'unitType'])
             ->orderBy('code')->get();
 
         $balances = Invoice::whereIn('lease_id', $units->pluck('activeLease.id')->filter())

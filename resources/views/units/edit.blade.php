@@ -5,19 +5,31 @@
 <div class="mx-auto flex max-w-2xl flex-col gap-6">
     <div>
         <flux:link :href="route('landlord.properties.show', $unit->property_id)" class="text-sm">← {{ $unit->property->name }}</flux:link>
-        <flux:heading size="xl" class="mt-2">Edit unit {{ $unit->code }}</flux:heading>
-        <flux:text>Changes to rent and garbage fee apply from the next invoice. A current tenant's rent is set on their lease.</flux:text>
+        <flux:heading size="xl" class="mt-2">Edit room {{ $unit->code }}</flux:heading>
+        <flux:text>Prices come from the unit type; you can set a different price for this room only. Changes apply from the next invoice. A current tenant's rent is set on their lease.</flux:text>
     </div>
 
-    <form method="POST" action="{{ route('units.update', $unit->id) }}" class="flex flex-col gap-5 rounded-xl border border-zinc-200 p-6 dark:border-zinc-700">
+    <form method="POST" action="{{ route('units.update', $unit->id) }}" class="flex flex-col gap-5 rounded-xl border border-zinc-200 p-6 dark:border-zinc-700"
+          x-data="{ types: @js($types->mapWithKeys(fn ($t) => [$t->id => ['rent' => $t->rent_cents / 100, 'garbage' => $t->garbage_fee_cents / 100, 'deposit' => $t->deposit_cents / 100]])),
+                    applyType(id) { const t = this.types[id]; if (! t) return;
+                        this.$root.querySelector('input[name=rent]').value = t.rent;
+                        this.$root.querySelector('input[name=garbage_fee]').value = t.garbage;
+                        this.$root.querySelector('input[name=deposit]').value = t.deposit; } }">
         @csrf @method('PUT')
 
         <div class="grid gap-5 sm:grid-cols-2">
-            <flux:select name="type" label="Type">
-                @foreach ($types as $t)
-                    <flux:select.option :value="$t" :selected="old('type', $unit->type) === $t">{{ $t }}</flux:select.option>
-                @endforeach
-            </flux:select>
+            <div>
+                <label for="unit_type_id" class="mb-2 block text-sm font-medium">Unit type</label>
+                <select id="unit_type_id" name="unit_type_id" x-on:change="applyType($event.target.value)" required
+                        class="block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base shadow-xs dark:border-white/10 dark:bg-white/10">
+                    @if (! $unit->unit_type_id)<option value="">Choose…</option>@endif
+                    @foreach ($types as $t)
+                        <option value="{{ $t->id }}" @selected((int) old('unit_type_id', $unit->unit_type_id) === $t->id)>{{ $t->name }} · {{ \App\Support\Money::format($t->rent_cents) }}</option>
+                    @endforeach
+                </select>
+                @error('unit_type_id')<p class="mt-2 text-sm font-medium text-red-600">{{ $message }}</p>@enderror
+                @if ($types->isEmpty())<p class="mt-1 text-xs text-zinc-500">Add unit types on the property page first.</p>@endif
+            </div>
             <flux:input name="floor" label="Floor" :value="old('floor', $unit->floor)" />
         </div>
 
@@ -37,7 +49,7 @@
 
         <div class="flex justify-end gap-2">
             <flux:button :href="route('landlord.properties.show', $unit->property_id)" variant="ghost">Cancel</flux:button>
-            <flux:button type="submit" variant="primary">Save unit</flux:button>
+            <flux:button type="submit" variant="primary">Save room</flux:button>
         </div>
     </form>
 </div>

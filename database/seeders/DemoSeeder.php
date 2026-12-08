@@ -14,6 +14,7 @@ use App\Models\Plan;
 use App\Models\Property;
 use App\Models\Tenant;
 use App\Models\Unit;
+use App\Models\UnitType;
 use App\Models\User;
 use App\Services\BillingService;
 use App\Services\PaymentService;
@@ -55,18 +56,18 @@ class DemoSeeder extends Seeder
 
             // [property, label, type, rent, garbage, tenant name, phone, previous reading, current reading or null, paid in full?]
             $rows = [
-                [$sun, 'A1', '1BR', 15000, 200, 'James Mwangi', '254711204118', 2105, 2116, true],
-                [$sun, 'A2', '1BR', 15000, 200, 'Grace Achieng', '254722870341', 1876, 1885, true],
-                [$sun, 'A3', '1BR', 15000, 200, null, null, 640, null, false],
-                [$sun, 'A4', '1BR', 15000, 200, 'Mary Wanjiku', '254722553908', 1240, null, false],
-                [$sun, 'B1', '2BR', 22000, 300, 'Kevin Kiprop', '254733118220', 3310, 3328, true],
-                [$sun, 'B2', '2BR', 22000, 300, 'Faith Njeri', '254712345678', 2954, null, false],
-                [$sun, 'B3', '2BR', 22000, 300, 'Brian Omondi', '254790442016', 2471, 2486, false],
+                [$sun, 'A1', '1 Bedroom', 15000, 200, 'James Mwangi', '254711204118', 2105, 2116, true],
+                [$sun, 'A2', '1 Bedroom', 15000, 200, 'Grace Achieng', '254722870341', 1876, 1885, true],
+                [$sun, 'A3', '1 Bedroom', 15000, 200, null, null, 640, null, false],
+                [$sun, 'A4', '1 Bedroom', 15000, 200, 'Mary Wanjiku', '254722553908', 1240, null, false],
+                [$sun, 'B1', '2 Bedroom', 22000, 300, 'Kevin Kiprop', '254733118220', 3310, 3328, true],
+                [$sun, 'B2', '2 Bedroom', 22000, 300, 'Faith Njeri', '254712345678', 2954, null, false],
+                [$sun, 'B3', '2 Bedroom', 22000, 300, 'Brian Omondi', '254790442016', 2471, 2486, false],
                 [$sun, 'S1', 'Shop', 30000, 1000, 'Baraka Hardware', '254701909332', 812, 816, true],
                 [$kij, '1', 'Bedsitter', 8500, 150, 'Dennis Mutua', '254745210667', 1033, 1040, true],
                 [$kij, '2', 'Bedsitter', 8500, 150, 'Lucy Wairimu', '254757381004', 988, null, false],
                 [$kij, '3', 'Bedsitter', 8500, 150, null, null, 415, null, false],
-                [$kij, '4', '1BR', 12000, 200, 'Samuel Kariuki', '254768015593', 1520, 1529, true],
+                [$kij, '4', '1 Bedroom', 12000, 200, 'Samuel Kariuki', '254768015593', 1520, 1529, true],
             ];
 
             $period = now()->format('Y-m');
@@ -76,9 +77,18 @@ class DemoSeeder extends Seeder
             $billing = app(BillingService::class);
             $payments = app(PaymentService::class);
 
+            // Unit types per property, each with its prices
+            $types = [];
+            foreach ($rows as [$property, , $type, $rent, $garbage]) {
+                $types[$property->id.'|'.$type] ??= UnitType::create([
+                    'property_id' => $property->id, 'name' => $type, 'rent_cents' => $rent * 100,
+                    'garbage_fee_cents' => $garbage * 100, 'deposit_cents' => $rent * 100, 'sort' => count($types),
+                ]);
+            }
+
             foreach ($rows as [$property, $label, $type, $rent, $garbage, $name, $phone, $prev, $cur, $paid]) {
                 $unit = Unit::create([
-                    'property_id' => $property->id, 'label' => $label, 'type' => $type,
+                    'property_id' => $property->id, 'unit_type_id' => $types[$property->id.'|'.$type]->id, 'label' => $label, 'type' => $type,
                     'rent_cents' => $rent * 100, 'garbage_fee_cents' => $garbage * 100,
                     'deposit_cents' => $rent * 100, 'meter_no' => 'M-'.$property->code_prefix.$label,
                     'status' => $name ? 'occupied' : 'vacant',

@@ -12,6 +12,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\WaterReadingController;
 use App\Http\Controllers\Landlord\PropertyController;
 use App\Http\Controllers\Landlord\UnitController;
+use App\Http\Controllers\Landlord\UnitTypeController;
 use App\Http\Controllers\TenantController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/properties/{property}/edit', [PropertyController::class, 'edit'])->whereNumber('property')->name('properties.edit');
         Route::put('/properties/{property}', [PropertyController::class, 'update'])->whereNumber('property')->name('properties.update');
         Route::delete('/properties/{property}', [PropertyController::class, 'destroy'])->whereNumber('property')->name('properties.destroy');
+
+        Route::post('/properties/{property}/unit-types', [UnitTypeController::class, 'store'])->whereNumber('property')->name('unit-types.store');
+        Route::put('/unit-types/{type}', [UnitTypeController::class, 'update'])->whereNumber('type')->name('unit-types.update');
+        Route::delete('/unit-types/{type}', [UnitTypeController::class, 'destroy'])->whereNumber('type')->name('unit-types.destroy');
 
         Route::post('/properties/{property}/units', [UnitController::class, 'store'])->whereNumber('property')->name('units.store');
         Route::get('/units/{unit}/edit', [UnitController::class, 'edit'])->whereNumber('unit')->name('units.edit');

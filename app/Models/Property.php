@@ -31,6 +31,11 @@ class Property extends Model
         return $this->hasMany(Unit::class);
     }
 
+    public function unitTypes(): HasMany
+    {
+        return $this->hasMany(UnitType::class)->orderBy('sort')->orderBy('rent_cents');
+    }
+
     public function caretakers(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withTimestamps();

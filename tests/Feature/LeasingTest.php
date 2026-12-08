@@ -67,10 +67,20 @@ class LeasingTest extends TestCase
         $this->assertSame(12000, $p->water_rate_cents);
     }
 
+    private function addType(string $name = '1 Bedroom', string $rent = '15000', string $garbage = '200'): int
+    {
+        $this->actingAs($this->landlord)->post("/landlord/properties/{$this->property->id}/unit-types", [
+            'name' => $name, 'rent' => $rent, 'garbage_fee' => $garbage,
+        ])->assertRedirect();
+
+        return app(CurrentAccount::class)->runAs($this->account, fn () => \App\Models\UnitType::where('name', $name)->value('id'));
+    }
+
     public function test_bulk_add_units_from_a_range(): void
     {
+        $typeId = $this->addType();
         $this->actingAs($this->landlord)->post("/landlord/properties/{$this->property->id}/units", [
-            'labels' => 'A1-A3, B1', 'type' => '1BR', 'rent' => '15000', 'garbage_fee' => '200',
+            'labels' => 'A1-A3, B1', 'unit_type_id' => $typeId,
         ])->assertRedirect();
 
         $units = $this->units();
@@ -81,13 +91,13 @@ class LeasingTest extends TestCase
 
         // Adding A2 again is refused
         $this->actingAs($this->landlord)->post("/landlord/properties/{$this->property->id}/units", [
-            'labels' => 'A2', 'type' => '1BR', 'rent' => '15000',
+            'labels' => 'A2', 'unit_type_id' => $typeId,
         ])->assertSessionHasErrors('labels');
     }
 
     public function test_move_in_and_move_out(): void
     {
-        $this->actingAs($this->landlord)->post("/landlord/properties/{$this->property->id}/units", ['labels' => 'A4', 'type' => '1BR', 'rent' => '15000']);
+        $this->actingAs($this->landlord)->post("/landlord/properties/{$this->property->id}/units", ['labels' => 'A4', 'unit_type_id' => $this->addType()]);
         $unit = $this->units()->first();
         $oldToken = $unit->pay_token;
 
@@ -121,6 +131,30 @@ class LeasingTest extends TestCase
         $this->assertSame(1300000, $lease->deposit_refund_cents);
         $this->assertSame('vacant', $unit->status);
         $this->assertNotSame($oldToken, $unit->pay_token);
+    }
+
+    public function test_unit_types_set_prices_and_price_changes_reach_empty_rooms(): void
+    {
+        $bed = $this->addType('Bedsitter', '8500', '150');
+        $two = $this->addType('2 Bedroom', '22000', '300');
+        $this->actingAs($this->landlord)->post("/landlord/properties/{$this->property->id}/units", ['labels' => 'G1-G2', 'unit_type_id' => $bed]);
+        $this->actingAs($this->landlord)->post("/landlord/properties/{$this->property->id}/units", ['labels' => 'B1', 'unit_type_id' => $two]);
+
+        $units = $this->units()->keyBy('label');
+        $this->assertSame(850000, $units['G1']->rent_cents);
+        $this->assertSame('Bedsitter', $units['G1']->type);
+        $this->assertSame(2200000, $units['B1']->rent_cents);
+        $this->assertSame(30000, $units['B1']->garbage_fee_cents);
+
+        // Raise the bedsitter price; G1 is occupied, G2 is empty
+        app(CurrentAccount::class)->runAs($this->account, fn () => $units['G1']->update(['status' => 'occupied']));
+        $this->actingAs($this->landlord)->put("/landlord/unit-types/{$bed}", [
+            'name' => 'Bedsitter', 'rent' => '9000', 'garbage_fee' => '150', 'apply_to' => 'vacant',
+        ])->assertRedirect();
+
+        $units = $this->units()->keyBy('label');
+        $this->assertSame(850000, $units['G1']->rent_cents); // occupied: unchanged
+        $this->assertSame(900000, $units['G2']->rent_cents); // empty: new price
     }
 
     public function test_caretaker_needs_permission_to_add_tenants(): void

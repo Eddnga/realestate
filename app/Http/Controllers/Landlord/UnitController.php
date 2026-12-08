@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lease;
 use App\Models\Property;
 use App\Models\Unit;
+use App\Models\UnitType;
 use App\Support\CurrentAccount;
 use App\Support\Money;
 use App\Support\UnitLabels;
@@ -18,23 +19,23 @@ use InvalidArgumentException;
 
 class UnitController extends Controller
 {
-    private const TYPES = ['Bedsitter', 'Single room', 'Studio', '1BR', '2BR', '3BR', '4BR+', 'Shop', 'Office', 'Other'];
-
     public function __construct(private CurrentAccount $current) {}
 
-    /** Add one unit, or many at once from a range like "A1-A6, B1-B6". */
+    /** Add one room, or many at once from a range like "A1-A6, B1-B6", under one of the property's unit types. */
     public function store(Request $request, int $property): RedirectResponse
     {
         $property = Property::findOrFail($property);
 
         $data = $request->validate([
+            'unit_type_id' => ['required', 'integer'],
             'labels' => ['required', 'string', 'max:2000'],
             'floor' => ['nullable', 'string', 'max:20'],
-            'type' => ['required', Rule::in(self::TYPES)],
-            'rent' => ['required', 'numeric', 'min:0'],
-            'garbage_fee' => ['nullable', 'numeric', 'min:0'],
-            'deposit' => ['nullable', 'numeric', 'min:0'],
-        ], ['labels.required' => 'Type the unit number(s), e.g. A4 or A1-A6.']);
+        ], [
+            'labels.required' => 'Type the room number(s), e.g. A4 or A1-A6.',
+            'unit_type_id.required' => 'Choose the unit type, or add one first.',
+        ]);
+
+        $type = UnitType::where('property_id', $property->id)->findOrFail($data['unit_type_id']);
 
         try {
             $labels = UnitLabels::expand($data['labels']);
@@ -54,18 +55,17 @@ class UnitController extends Controller
             return back()->withInput()->withErrors(['labels' => "Your {$account->plan->name} plan allows {$max} units. Upgrade to add more."]);
         }
 
-        $rent = Money::toCents($data['rent']);
-
-        DB::transaction(function () use ($labels, $property, $data, $rent) {
+        DB::transaction(function () use ($labels, $property, $data, $type) {
             foreach ($labels as $label) {
                 Unit::create([
                     'property_id' => $property->id,
+                    'unit_type_id' => $type->id,
                     'label' => $label,
                     'floor' => $data['floor'] ?? null,
-                    'type' => $data['type'],
-                    'rent_cents' => $rent,
-                    'garbage_fee_cents' => Money::toCents($data['garbage_fee'] ?? 0),
-                    'deposit_cents' => isset($data['deposit']) && $data['deposit'] !== '' ? Money::toCents($data['deposit']) : $rent,
+                    'type' => $type->name,
+                    'rent_cents' => $type->rent_cents,
+                    'garbage_fee_cents' => $type->garbage_fee_cents,
+                    'deposit_cents' => $type->deposit_cents,
                     'status' => 'vacant',
                 ]);
             }
@@ -74,14 +74,14 @@ class UnitController extends Controller
         $n = count($labels);
 
         return redirect()->route('landlord.properties.show', $property->id)
-            ->with('status', $n === 1 ? "Unit {$labels[0]} added." : "{$n} units added (".reset($labels).' to '.end($labels).').');
+            ->with('status', ($n === 1 ? "{$type->name} {$labels[0]} added" : "{$n} {$type->name} units added (".reset($labels).' to '.end($labels).')').' at '.Money::format($type->rent_cents).' a month.');
     }
 
     public function edit(int $unit): View
     {
-        $unit = Unit::with('property')->findOrFail($unit);
+        $unit = Unit::with('property.unitTypes')->findOrFail($unit);
 
-        return view('units.edit', ['unit' => $unit, 'types' => self::TYPES]);
+        return view('units.edit', ['unit' => $unit, 'types' => $unit->property->unitTypes]);
     }
 
     public function update(Request $request, int $unit): RedirectResponse
@@ -89,7 +89,7 @@ class UnitController extends Controller
         $unit = Unit::findOrFail($unit);
 
         $data = $request->validate([
-            'type' => ['required', Rule::in(self::TYPES)],
+            'unit_type_id' => ['required', 'integer'],
             'floor' => ['nullable', 'string', 'max:20'],
             'rent' => ['required', 'numeric', 'min:0'],
             'garbage_fee' => ['nullable', 'numeric', 'min:0'],
@@ -107,8 +107,11 @@ class UnitController extends Controller
             return back()->withErrors(['status' => 'Use "Move in tenant" to make this unit occupied.']);
         }
 
+        $type = UnitType::where('property_id', $unit->property_id)->findOrFail($data['unit_type_id']);
+
         $unit->update([
-            'type' => $data['type'],
+            'unit_type_id' => $type->id,
+            'type' => $type->name,
             'floor' => $data['floor'] ?? null,
             'rent_cents' => Money::toCents($data['rent']),
             'garbage_fee_cents' => Money::toCents($data['garbage_fee'] ?? 0),
@@ -132,10 +135,5 @@ class UnitController extends Controller
         $unit->delete();
 
         return back()->with('status', "Unit {$unit->code} deleted.");
-    }
-
-    public static function types(): array
-    {
-        return self::TYPES;
     }
 }
