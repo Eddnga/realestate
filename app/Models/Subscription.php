@@ -14,6 +14,11 @@ class Subscription extends Model
         return ['period_start' => 'date', 'period_end' => 'date'];
     }
 
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
+
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);

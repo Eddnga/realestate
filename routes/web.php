@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\AccountPagesController;
+use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\PartnerController;
+use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
@@ -39,6 +43,8 @@ Route::middleware('guest')->group(function () {
 // ---- Signed in ----
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+    Route::get('/password/change', [ChangePasswordController::class, 'show'])->name('password.change');
+    Route::put('/password/change', [ChangePasswordController::class, 'update'])->name('password.change.update');
     Route::get('/home', [WorkspaceController::class, 'home'])->name('home');
     Route::get('/workspace', [WorkspaceController::class, 'choose'])->name('workspace.choose');
     Route::post('/workspace', [WorkspaceController::class, 'switch'])->name('workspace.switch');
@@ -56,6 +62,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/caretakers', [CaretakerController::class, 'store'])->name('caretakers.store');
         Route::put('/caretakers/{membership}', [CaretakerController::class, 'update'])->whereNumber('membership')->name('caretakers.update');
         Route::delete('/caretakers/{membership}', [CaretakerController::class, 'destroy'])->whereNumber('membership')->name('caretakers.destroy');
+        Route::put('/caretakers/{membership}/password', [CaretakerController::class, 'password'])->whereNumber('membership')->name('caretakers.password');
 
         Route::get('/properties', [PropertyController::class, 'index'])->name('properties');
         Route::get('/properties/new', [PropertyController::class, 'create'])->name('properties.create');
@@ -64,6 +71,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/properties/{property}/edit', [PropertyController::class, 'edit'])->whereNumber('property')->name('properties.edit');
         Route::put('/properties/{property}', [PropertyController::class, 'update'])->whereNumber('property')->name('properties.update');
         Route::delete('/properties/{property}', [PropertyController::class, 'destroy'])->whereNumber('property')->name('properties.destroy');
+
+        Route::get('/audit-log', [AuditLogController::class, 'landlord'])->name('audit');
+        Route::get('/analytics', [AnalyticsController::class, 'landlord'])->name('analytics');
 
         Route::get('/qr-codes', [QrCodeController::class, 'index'])->name('qr');
         Route::get('/qr-codes/{property}/print', [QrCodeController::class, 'print'])->whereNumber('property')->name('qr.print');
@@ -163,6 +173,16 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->middleware('platform.admin')->group(function () {
         Route::get('/accounts', [AccountController::class, 'index'])->name('accounts');
+        Route::get('/audit-log', [AuditLogController::class, 'admin'])->name('audit');
+        Route::get('/analytics', [AnalyticsController::class, 'admin'])->name('analytics');
+        Route::put('/accounts/{account}/partner', [PartnerController::class, 'assign'])->whereNumber('account')->name('accounts.partner');
+
+        Route::get('/partners', [PartnerController::class, 'index'])->name('partners');
+        Route::post('/partners', [PartnerController::class, 'store'])->name('partners.store');
+        Route::get('/partners/{partner}', [PartnerController::class, 'show'])->whereNumber('partner')->name('partners.show');
+        Route::put('/partners/{partner}', [PartnerController::class, 'update'])->whereNumber('partner')->name('partners.update');
+        Route::post('/partners/{partner}/payout', [PartnerController::class, 'payout'])->whereNumber('partner')->name('partners.payout');
+        Route::post('/commissions/{commission}/void', [PartnerController::class, 'voidCommission'])->whereNumber('commission')->name('commissions.void');
         Route::put('/accounts/{account}', [AccountController::class, 'update'])->whereNumber('account')->name('accounts.update');
     });
 });

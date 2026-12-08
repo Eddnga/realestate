@@ -25,6 +25,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
     }
 

@@ -15,6 +15,8 @@
         <flux:input name="email" label="Email (optional)" type="email" autocomplete="email" placeholder="jane@example.com" :value="old('email')" />
         <flux:input name="password" label="Password" type="password" autocomplete="new-password" viewable required />
         <flux:input name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" viewable required />
+        <flux:input name="referral_code" label="Referral code (optional)" class="uppercase" :value="old('referral_code', $referral?->code)"
+            :description="$referral ? 'Referred by '.$referral->name : 'If someone introduced you to RentDesk.'" />
         <flux:button type="submit" variant="primary" class="w-full">Create account</flux:button>
     </form>
 

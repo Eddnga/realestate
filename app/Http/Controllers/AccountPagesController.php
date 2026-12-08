@@ -103,7 +103,8 @@ class AccountPagesController extends Controller
         }
         $data = $request->validate($rules, ['current_password.current_password' => 'Your current password is wrong.']);
 
-        $user->update(['password' => $data['password']]);
+        $user->forceFill(['password' => $data['password'], 'must_change_password' => false])->save();
+        \App\Support\Audit::forUser($user, 'auth.password_changed', "{$user->name} changed their password");
 
         return back()->with('status', $user->wasChanged('password') ? 'Password changed.' : 'Password saved.');
     }

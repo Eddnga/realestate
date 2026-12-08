@@ -8,11 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Membership;
 use App\Models\Property;
 use App\Models\User;
+use App\Support\Audit;
 use App\Support\CurrentAccount;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /** Landlord invites caretakers, chooses their properties and what they're allowed to do. */
@@ -47,12 +49,20 @@ class CaretakerController extends Controller
             'property_ids.*' => ['integer'],
             'add_tenants' => ['boolean'],
             'record_cash' => ['boolean'],
+            'password' => ['required', 'string', Password::min(8)],
         ], ['phone.regex' => 'Enter a Kenyan mobile number, e.g. 0712 345 678.']);
 
         $accountId = $this->current->id();
+        $passwordSet = false;
 
-        DB::transaction(function () use ($data, $accountId, $request) {
+        DB::transaction(function () use ($data, $accountId, $request, &$passwordSet) {
             $user = User::firstOrCreate(['phone' => $data['phone']], ['name' => $data['name']]);
+
+            // Only set the password if this landlord controls the login (see controlsLogin()).
+            if ($this->controlsLogin($user)) {
+                $this->setPassword($user, $data['password']);
+                $passwordSet = true;
+            }
 
             Membership::updateOrCreate(
                 ['account_id' => $accountId, 'user_id' => $user->id, 'role' => Role::Caretaker->value],
@@ -70,12 +80,50 @@ class CaretakerController extends Controller
 
         $sms->send(
             $data['phone'],
-            "{$this->current->account()->name} has added you as a caretaker on RentDesk. Log in with this phone number: ".route('login'),
+            "{$this->current->account()->name} has added you as a caretaker on RentDesk. Log in at ".route('login')
+                .' with this phone number'.($passwordSet ? ' and the password they gave you.' : '.'),
             $accountId,
             'caretaker_invite',
         );
 
-        return back()->with('status', "{$data['name']} has been added and sent an SMS invite.");
+        return back()->with('status', $passwordSet
+            ? "{$data['name']} has been added. Give them their phone number and password; they'll choose a new password when they first log in."
+            : "{$data['name']} has been added. This phone number already has a RentDesk login, so they keep their own password.");
+    }
+
+    /** Landlord sets a new password for a caretaker who forgot theirs (until SMS codes are live). */
+    public function password(Request $request, int $membership): RedirectResponse
+    {
+        $m = $this->find($membership);
+        $request->validate(['password' => ['required', 'string', Password::min(8)]]);
+
+        if (! $this->controlsLogin($m->user)) {
+            return back()->withErrors(['password' => "{$m->user->name} also uses RentDesk with another landlord, so only they can change their password."]);
+        }
+
+        $this->setPassword($m->user, $request->input('password'));
+
+        return back()->with('status', "New password set for {$m->user->name}. They'll be asked to change it when they log in.");
+    }
+
+    /**
+     * A landlord may set a caretaker's password only if that login belongs to this account alone:
+     * never for a platform admin or someone who is also a landlord, caretaker or tenant elsewhere,
+     * or one landlord could take over a login another landlord's people rely on.
+     */
+    private function controlsLogin(User $user): bool
+    {
+        if ($user->is_platform_admin) {
+            return false;
+        }
+
+        return ! Membership::where('user_id', $user->id)->where('account_id', '!=', $this->current->id())->exists();
+    }
+
+    private function setPassword(User $user, string $password): void
+    {
+        $user->forceFill(['password' => $password, 'must_change_password' => true, 'remember_token' => null])->save();
+        Audit::record('caretaker.password_set', "Set a temporary password for {$user->name}", $user, accountId: $this->current->id());
     }
 
     public function update(Request $request, int $membership): RedirectResponse

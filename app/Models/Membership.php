@@ -3,12 +3,17 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /** A user's role inside one landlord account (table: account_user). */
 class Membership extends Pivot
 {
+    use Auditable;
+
+    protected string $auditArea = 'caretaker';
+
     protected $table = 'account_user';
 
     public $incrementing = true;
@@ -46,5 +51,12 @@ class Membership extends Pivot
         }
 
         return (bool) ($this->permissions[$permission] ?? false);
+    }
+
+    public function auditLabel(): string
+    {
+        $role = $this->role instanceof Role ? $this->role->value : (string) $this->role;
+
+        return ($this->user?->name ?? 'user #'.$this->user_id).' ('.$role.')';
     }
 }

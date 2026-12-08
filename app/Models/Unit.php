@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToAccount;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,9 @@ use Illuminate\Support\Str;
 class Unit extends Model
 {
     use BelongsToAccount;
+    use Auditable;
+
+    protected string $auditArea = 'property';
 
     protected $fillable = [
         'property_id', 'unit_type_id', 'label', 'floor', 'type', 'rent_cents', 'garbage_fee_cents',

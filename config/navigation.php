@@ -7,6 +7,7 @@
 return [
     'landlord' => [
         ['group' => 'Overview', 'label' => 'Dashboard', 'route' => 'landlord.dashboard', 'icon' => 'home'],
+        ['group' => 'Overview', 'label' => 'Analytics', 'route' => 'landlord.analytics', 'icon' => 'presentation-chart-line'],
         ['group' => 'Overview', 'label' => 'Reports', 'route' => 'reports.index', 'icon' => 'chart-bar'],
 
         ['group' => 'Property', 'label' => 'Properties', 'route' => 'landlord.properties', 'also' => ['landlord.properties.*', 'landlord.units.*'], 'icon' => 'building-office-2'],
@@ -23,6 +24,7 @@ return [
         ['group' => 'Admin', 'label' => 'Caretakers', 'route' => 'landlord.caretakers', 'icon' => 'user-group'],
         ['group' => 'Admin', 'label' => 'Settings', 'route' => 'settings.edit', 'icon' => 'cog-6-tooth'],
         ['group' => 'Admin', 'label' => 'Plan', 'route' => 'plan', 'icon' => 'credit-card'],
+        ['group' => 'Admin', 'label' => 'Audit log', 'route' => 'landlord.audit', 'icon' => 'clipboard-document-list'],
     ],
 
     'caretaker' => [

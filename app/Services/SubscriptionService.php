@@ -60,6 +60,8 @@ class SubscriptionService
 
         $account->update(['plan_id' => $plan->id, 'status' => 'active', 'renews_at' => $end, 'grace_ends_at' => null]);
 
+        app(ReferralService::class)->commissionFor($sub); // partner's share, if this account was referred
+
         return $sub;
     }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\Plan;
 use App\Services\SubscriptionService;
+use App\Support\Audit;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class AccountController extends Controller
     {
         $search = trim((string) $request->query('q'));
 
-        $accounts = Account::with('plan')
+        $accounts = Account::with('plan', 'referralPartner:id,name,code')
             ->withCount(['properties', 'units', 'memberships'])
             ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
             ->latest()
@@ -28,6 +29,7 @@ class AccountController extends Controller
         return view('admin.accounts', [
             'accounts' => $accounts,
             'plans' => Plan::orderBy('price_cents')->get(),
+            'partners' => \App\Models\ReferralPartner::orderBy('name')->get(['id', 'name', 'code', 'status']),
             'search' => $search,
             'totals' => [
                 'accounts' => Account::count(),
@@ -77,6 +79,8 @@ class AccountController extends Controller
                 return "{$account->name} is now ".str_replace('_', ' ', $data['status']).'.';
             })(),
         };
+
+        Audit::record('admin.account_'.$data['action'], 'Platform admin: '.$msg, $account);
 
         return back()->with('status', $msg);
     }

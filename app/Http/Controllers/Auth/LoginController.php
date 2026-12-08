@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\OtpService;
+use App\Support\Audit;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,10 @@ class LoginController extends Controller
         $value = $phone ?? strtolower(trim($data['login']));
 
         if (! Auth::attempt([$field => $value, 'password' => $data['password']], $request->boolean('remember'))) {
+            if ($who = User::where($field, $value)->first()) {
+                Audit::forUser($who, 'auth.login_failed', "Wrong password for {$who->name}");
+            }
+
             return back()->withInput($request->only('login'))
                 ->withErrors(['login' => 'That phone/email and password don\'t match.']);
         }
@@ -98,6 +103,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $request->session()->forget('membership_id');
         $request->user()->forceFill(['last_login_at' => now()])->save();
+        Audit::forUser($request->user(), 'auth.login', "{$request->user()->name} logged in");
 
         return redirect()->intended(route('home'));
     }

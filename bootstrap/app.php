@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountWritable;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SetCurrentAccount;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
             SetCurrentAccount::class,
+            EnsurePasswordChanged::class,
             EnsureAccountWritable::class,
         ]);
 

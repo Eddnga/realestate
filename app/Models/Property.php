@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +13,9 @@ use Illuminate\Support\Str;
 class Property extends Model
 {
     use BelongsToAccount;
+    use Auditable;
+
+    protected string $auditArea = 'property';
 
     protected $fillable = [
         'name', 'code_prefix', 'location', 'type', 'photo_path',

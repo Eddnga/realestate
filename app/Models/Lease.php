@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToAccount;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Lease extends Model
 {
     use BelongsToAccount;
+    use Auditable;
+
+    protected string $auditArea = 'lease';
+
+    public function auditLabel(): string
+    {
+        return $this->unit?->code ?? '#'.$this->getKey();
+    }
 
     protected $fillable = [
         'unit_id', 'tenant_id', 'start_date', 'end_date', 'rent_cents', 'deposit_cents', 'deposit_refund_cents',

@@ -33,7 +33,7 @@
             @foreach ($accounts as $a)
                 @php $ends = match ($a->status) { 'trial' => $a->trial_ends_at, 'active' => $a->renews_at, 'grace' => $a->grace_ends_at, default => null }; @endphp
                 <tr class="border-t border-zinc-200 dark:border-zinc-700">
-                    <td class="px-4 py-3"><div class="font-medium">{{ $a->name }}</div><div class="text-xs text-zinc-500">{{ $a->properties_count }} properties · {{ $a->memberships_count }} people</div></td>
+                    <td class="px-4 py-3"><div class="font-medium">{{ $a->name }}</div><div class="text-xs text-zinc-500">{{ $a->properties_count }} properties · {{ $a->memberships_count }} people{{ $a->referralPartner ? ' · via '.$a->referralPartner->name : '' }}</div></td>
                     <td class="px-4 py-3">{{ $a->plan?->name ?? '—' }}</td>
                     <td class="px-4 py-3">
                         <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $chip[$a->status] ?? 'bg-zinc-100' }}">{{ ucfirst(str_replace('_', ' ', $a->status)) }}</span>
@@ -59,7 +59,7 @@
                 <flux:text class="mt-1">{{ $a->plan?->name ?? 'No plan' }} · {{ str_replace('_', ' ', $a->status) }} · {{ number_format($a->sms_balance) }} SMS credits</flux:text>
             </div>
             <div class="flex flex-wrap rounded-lg border border-zinc-200 p-0.5 text-sm dark:border-zinc-700">
-                @foreach (['renew' => 'Record payment', 'trial' => 'Extend trial', 'credits' => 'SMS credits', 'status' => 'Status'] as $k => $l)
+                @foreach (['renew' => 'Record payment', 'trial' => 'Extend trial', 'credits' => 'SMS credits', 'status' => 'Status', 'partner' => 'Partner'] as $k => $l)
                     <button type="button" x-on:click="tab = '{{ $k }}'" :class="tab === '{{ $k }}' ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'text-zinc-500'" class="flex-1 rounded-md px-3 py-1.5 font-medium">{{ $l }}</button>
                 @endforeach
             </div>
@@ -97,6 +97,15 @@
                     @endforeach
                 </flux:select>
                 <flux:button type="submit" variant="primary">Save status</flux:button>
+            </form>
+
+            <form method="POST" action="{{ route('admin.accounts.partner', $a->id) }}" x-show="tab === 'partner'" x-cloak class="flex flex-col gap-4">
+                @csrf @method('PUT')
+                <flux:select name="referral_partner_id" label="Referred by" description="Their share applies to payments recorded from now on.">
+                    <flux:select.option value="">Nobody</flux:select.option>
+                    @foreach ($partners as $p)<flux:select.option :value="$p->id" :selected="$a->referral_partner_id === $p->id">{{ $p->name }} ({{ $p->code }}){{ $p->status === 'paused' ? ' · paused' : '' }}</flux:select.option>@endforeach
+                </flux:select>
+                <flux:button type="submit" variant="primary">Save partner</flux:button>
             </form>
         </div>
     </flux:modal>

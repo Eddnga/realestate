@@ -194,6 +194,31 @@ move out. Each form lives once in `resources/views/forms` and is used by both it
   Vacant houses and wrong numbers say "couldn't find". Set the Paybill/Till in Settings so it shows.
 - QR images are drawn in the browser (qrcode-generator from cdnjs), so no PHP package is needed.
 
+## Logins without SMS, audit log, referrals, analytics (done)
+
+- **Caretaker passwords**: the landlord sets a temporary password when adding a caretaker ("Make one for me" gives an
+  easy-to-read one), and can set a new one later. At first login the caretaker must choose their own
+  (`must_change_password`). A landlord can only set passwords for logins that belong to their account alone, never for
+  someone who also works for or rents from another landlord, or for a platform admin. The login page shows phone/email +
+  password first; the SMS code option appears once Africa's Talking keys are set (or locally).
+- **Audit log** (Landlord > Audit log, Platform > Audit log): logins and failed logins, password changes, and every add,
+  change or removal of properties, units, unit types, tenants, leases, charges, invoices (status), payments, water
+  readings, repairs, notices, caretakers and settings, plus platform admin actions. Shows who, when, IP and old → new
+  values. Passwords and tokens are never stored, only "(changed)". `App\Support\Audit::record()` for custom events;
+  add the `Auditable` trait to log a model.
+- **Referral partners** (Platform > Referral partners): add people who sell RentDesk with a rev share % and optional
+  earning window (e.g. 20% for 12 months). Each gets a code and a link (`/register?ref=CODE`, remembered for 60 days).
+  Recording a subscription payment for a referred landlord creates a pending commission at the rate of that day.
+  Pay out (with M-Pesa reference), cancel a commission, pause a partner, or link/unlink an account from its Manage
+  modal. Referral details never appear in landlords' logs.
+- **Analytics** (Landlord > Analytics): billed vs collected, share of each month's bills paid, what's still unpaid,
+  occupancy, move-ins/outs, water use, repair costs; turnover, average stay, days to fix, rent lost to empty units;
+  breakdown by property and unit type, top debtors, payment methods, repairs by type; plain-language "what stands out"
+  notes. 6/12/24 months, per property, and a table view of every number.
+  **Platform analytics** for the admin: MRR, revenue, partner commissions, signups (and through partners), paying
+  accounts, trial → paid conversion, churn, units on RentDesk. Charts use Chart.js from cdnjs.
+- The seeded admin (`admin@rentdesk.test` / `change-me-now`) must change that password at first login.
+
 ## Next
 
 Automatic M-Pesa (Daraja STK push on the pay page, Paybill confirmations) and online renewal, when you're ready.

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -10,10 +11,16 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Account extends Model
 {
+    use Auditable;
+
+    protected string $auditArea = 'settings';
+    protected array $auditIgnore = ['sms_balance', 'referral_partner_id', 'referred_at'];
+
     protected $fillable = [
         'name', 'plan_id', 'status', 'trial_ends_at', 'renews_at',
         'sms_balance', 'repair_approval_limit_cents', 'paybill_display',
         'reminder_days_before', 'reminder_days_after', 'late_fee_type', 'late_fee_value', 'late_fee_after_days', 'grace_ends_at',
+        'referral_partner_id', 'referred_at',
     ];
 
     protected function casts(): array
@@ -22,7 +29,13 @@ class Account extends Model
             'trial_ends_at' => 'datetime',
             'renews_at' => 'datetime',
             'grace_ends_at' => 'datetime',
+            'referred_at' => 'datetime',
         ];
+    }
+
+    public function referralPartner(): BelongsTo
+    {
+        return $this->belongsTo(ReferralPartner::class);
     }
 
     public function plan(): BelongsTo
