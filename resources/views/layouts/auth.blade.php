@@ -53,16 +53,24 @@
                 </g>
             </svg>
 
-            {{-- Top bar --}}
-            <header class="relative z-10 flex items-center justify-between px-6 pt-6 md:px-10 md:pt-7">
-                <a href="{{ route('login') }}" class="flex items-center gap-2.5 text-white">
+            {{-- Top bar: one line on every screen. On phones "Free trial" moves into the card and the house link shortens. --}}
+            <header class="relative z-10 flex items-center justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6 md:px-10 md:pt-7">
+                <a href="{{ route('login') }}" class="flex shrink-0 items-center gap-2.5 text-white">
                     <x-app-logo-icon class="size-9 rounded-xl shadow-lg shadow-black/10" />
                     <span class="text-lg font-semibold tracking-tight">RentDesk</span>
                 </a>
-                <nav class="flex items-center gap-1 text-sm text-white/85">
-                    <a href="{{ route('houses.index') }}" class="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white">Find a house</a>
-                    <a href="{{ route('register') }}" class="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white {{ request()->routeIs('register') ? 'bg-white/15 text-white' : '' }}">Free trial</a>
-                    <a href="{{ route('login') }}" class="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white {{ request()->routeIs('login*') ? 'bg-white/15 text-white' : '' }}">Log in</a>
+                <nav class="flex items-center gap-1 text-sm font-medium whitespace-nowrap text-white/90">
+                    <a href="{{ route('houses.index') }}" class="flex items-center gap-1.5 rounded-full px-3 py-2 transition hover:bg-white/10 hover:text-white">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <span class="sm:hidden">Houses</span><span class="hidden sm:inline">Find a house</span>
+                    </a>
+                    <a href="{{ route('register') }}" class="hidden rounded-full px-3 py-2 transition hover:bg-white/10 hover:text-white sm:inline-flex {{ request()->routeIs('register') ? 'bg-white/15 text-white' : '' }}">Free trial</a>
+                    @if (request()->routeIs('register'))
+                        <a href="{{ route('login') }}" class="rounded-full bg-white px-4 py-2 font-semibold text-[var(--auth-blue)] shadow-sm transition hover:bg-white/90">Log in</a>
+                    @else
+                        <a href="{{ route('register') }}" class="rounded-full bg-white px-4 py-2 font-semibold text-[var(--auth-blue)] shadow-sm transition hover:bg-white/90 sm:hidden">Free trial</a>
+                        <a href="{{ route('login') }}" class="hidden rounded-full px-4 py-2 transition hover:bg-white/10 hover:text-white sm:inline-flex {{ request()->routeIs('login*') ? 'bg-white/15 text-white' : '' }}">Log in</a>
+                    @endif
                 </nav>
             </header>
 
