@@ -241,6 +241,9 @@ Empty houses are listed automatically from live data and disappear the moment a 
   dismiss); setup visits (date, who, set-up/shoot/pin done); rules (approval on or off, stale days); and a warning
   for landlords not answering house hunters.
 - Photos are stored privately and served by `/house-photos/{id}`, so no `storage:link` is needed.
+- **Sample listings**: `php artisan db:seed --class=ListingDemoSeeder` adds 3 demo landlords (logins 0711 000 101/102/103,
+  password "password") with 5 properties in Kilimani, Parklands, Rongai, Kahawa Sukari and Syokimau: 15 empty houses,
+  3 on notice, photos, pins and a few viewing requests. It also runs with `db:seed` locally. Sample data only.
 
 ## Next
 

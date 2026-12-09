@@ -42,6 +42,7 @@ class DatabaseSeeder extends Seeder
 
         if (app()->environment('local')) {
             $this->call(DemoSeeder::class);
+            $this->call(ListingDemoSeeder::class);
         }
 
         Audit::$enabled = true;
