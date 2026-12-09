@@ -74,6 +74,13 @@ class ListingTest extends TestCase
         $this->get($this->occupied->fresh()->listingUrl())->assertNotFound();
     }
 
+    public function test_saved_houses_list_shows_only_saved_ones_that_are_still_empty(): void
+    {
+        $key = $this->vacant->listing_key;
+        $this->get(route('houses.index', ['saved' => $key.',zzzzzzzzzz']))->assertOk()->assertSee('Saved houses')->assertSee($this->vacant->listingUrl(), false);
+        $this->get(route('houses.index', ['saved' => 'none']))->assertOk()->assertSee('No saved houses');
+    }
+
     public function test_a_house_disappears_when_someone_moves_in_and_tenant_on_notice_shows_available_from(): void
     {
         $lease = app(CurrentAccount::class)->runAs($this->account, fn () => Lease::create(['unit_id' => $this->vacant->id,

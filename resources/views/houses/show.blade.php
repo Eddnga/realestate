@@ -103,7 +103,7 @@
         </div>
 
         {{-- Book a viewing --}}
-        <aside class="lg:sticky lg:top-24 lg:self-start" x-data="{ report: false }">
+        <aside id="book" class="scroll-mt-24 lg:sticky lg:top-24 lg:self-start" x-data="{ report: false }">
             <div class="rounded-3xl bg-white p-6 shadow-xl shadow-slate-200/70 ring-1 ring-slate-200/70">
                 @if (session('enquired'))
                     <div class="text-center">
@@ -156,6 +156,28 @@
         </div>
     @endif
 </div>
+@endsection
+
+{{-- Phones: price and "Book a viewing" stay at the bottom, like an app --}}
+@section('bottom-bar')
+    <div class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(15,23,42,.15)] backdrop-blur-lg sm:hidden"
+         x-data="{ on: rdSaved.has(@js($unit->listing_key)) }">
+        <div class="flex items-center gap-3">
+            <div class="min-w-0 flex-1">
+                <div class="text-lg leading-tight font-bold">{{ Money::format($unit->rent_cents) }}<span class="text-xs font-normal text-slate-400">/month</span></div>
+                <div class="truncate text-xs {{ $unit->available_from ? 'text-amber-700' : 'text-emerald-700' }}">{{ $unit->available_from ? 'Available from '.$unit->available_from->format('j M') : '● Empty now' }} · {{ $property->area?->name }}</div>
+            </div>
+            <button type="button" x-on:click="on = rdSaved.toggle(@js($unit->listing_key))" :aria-pressed="on" aria-label="Save this house"
+                class="flex size-12 shrink-0 items-center justify-center rounded-2xl ring-1 ring-slate-200 transition active:scale-90">
+                <svg class="size-6" :class="on ? 'fill-rose-500 text-rose-500' : 'fill-none text-slate-700'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>
+            </button>
+            @if (session('enquired'))
+                <span class="rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-semibold text-emerald-800">✓ Requested</span>
+            @else
+                <a href="#book" class="shrink-0 rounded-2xl bg-[var(--h-blue)] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 active:scale-95">Book a viewing</a>
+            @endif
+        </div>
+    </div>
 @endsection
 
 @if ($lat && $lng)

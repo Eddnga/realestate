@@ -16,6 +16,11 @@
             @endif
             @if ($u->is_featured)<span class="rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-800">★ Featured</span>@endif
         </div>
+        <button type="button" x-data="{ on: rdSaved.has(@js($u->listing_key)) }" x-on:rd-saved.window="on = rdSaved.has(@js($u->listing_key))"
+            x-on:click.prevent.stop="on = rdSaved.toggle(@js($u->listing_key))" :aria-pressed="on" aria-label="Save this house"
+            class="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-white/90 shadow transition active:scale-90">
+            <svg class="size-5 transition" :class="on ? 'fill-rose-500 text-rose-500' : 'fill-none text-slate-700'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>
+        </button>
         @if ($u->photos->count() > 1)<span class="absolute right-3 bottom-3 rounded-full bg-black/55 px-2 py-0.5 text-xs text-white">{{ $u->photos->count() }} photos</span>@endif
     </div>
     <div class="flex flex-1 flex-col gap-1 p-4">

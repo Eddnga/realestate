@@ -35,12 +35,15 @@ class HouseController extends Controller
             'sort' => ['nullable', Rule::in(['new', 'cheap', 'near'])],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
+            'saved' => ['nullable', 'string', 'max:600'], // listing keys saved on the phone, comma-separated
         ]);
+        $saved = isset($f['saved']) ? collect(explode(',', $f['saved']))->filter(fn ($k) => preg_match('/^[a-z0-9]{10}$/', $k))->values() : null;
 
         $areas = Area::where('is_live', true)->orderBy('name')->get();
         $area = isset($f['area']) ? $areas->firstWhere('slug', $f['area']) : null;
 
         $query = $this->listings->publicQuery()
+            ->when($saved !== null, fn ($q) => $q->whereIn('units.listing_key', $saved->all() ?: ['-']))
             ->when($area, fn ($q) => $q->where('properties.area_id', $area->id))
             ->when($f['max'] ?? null, fn ($q, $max) => $q->where('units.rent_cents', '<=', $max * 100));
 
@@ -65,6 +68,7 @@ class HouseController extends Controller
             'area' => $area,
             'types' => $types,
             'filters' => $f + ['sort' => $sort],
+            'savedMode' => $saved !== null,
         ]);
     }
 

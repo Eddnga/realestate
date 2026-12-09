@@ -45,14 +45,23 @@
     </form>
 
     <div class="mt-8 flex items-baseline justify-between">
-        <h2 class="text-lg font-semibold">{{ $units->count() }} {{ str('house')->plural($units->count()) }} empty {{ $area ? 'in '.$area->name : 'right now' }}</h2>
+        @if ($savedMode)
+            <h2 class="text-lg font-semibold">Saved houses <span class="font-normal text-slate-400">({{ $units->count() }} still empty)</span></h2>
+        @else
+            <h2 class="text-lg font-semibold">{{ $units->count() }} {{ str('house')->plural($units->count()) }} empty {{ $area ? 'in '.$area->name : 'right now' }}</h2>
+        @endif
         @if (array_filter(\Illuminate\Support\Arr::except($filters, ['sort'])))<a href="{{ route('houses.index') }}" class="text-sm text-[var(--h-blue)] hover:underline">Clear filters</a>@endif
     </div>
 
     @if ($units->isEmpty())
         <div class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-            <p class="font-medium">No empty houses match that right now.</p>
-            <p class="mt-1 text-sm text-slate-500">Houses appear here the moment they become free. Try another area or a higher budget.</p>
+            @if ($savedMode)
+                <p class="font-medium">No saved houses.</p>
+                <p class="mt-1 text-sm text-slate-500">Tap the ♥ on a house to save it here. Saved houses that get taken disappear automatically.</p>
+            @else
+                <p class="font-medium">No empty houses match that right now.</p>
+                <p class="mt-1 text-sm text-slate-500">Houses appear here the moment they become free. Try another area or a higher budget.</p>
+            @endif
         </div>
     @else
         <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
