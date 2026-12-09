@@ -13,6 +13,7 @@ return [
         ['group' => 'Property', 'label' => 'Properties', 'route' => 'landlord.properties', 'also' => ['landlord.properties.*', 'landlord.units.*'], 'icon' => 'building-office-2'],
         ['group' => 'Property', 'label' => 'Tenants', 'route' => 'tenants.index', 'also' => ['tenants.*'], 'icon' => 'users'],
         ['group' => 'Property', 'label' => 'Water readings', 'route' => 'water.index', 'icon' => 'beaker'],
+        ['group' => 'Property', 'label' => 'Listings', 'route' => 'landlord.listings', 'also' => ['enquiries.*'], 'icon' => 'home-modern'],
 
         ['group' => 'Money', 'label' => 'Invoices', 'route' => 'invoices.index', 'also' => ['invoices.*'], 'icon' => 'document-text'],
         ['group' => 'Money', 'label' => 'Payments', 'route' => 'payments.index', 'also' => ['payments.*'], 'icon' => 'banknotes'],
@@ -34,6 +35,7 @@ return [
         ['group' => 'Work', 'label' => 'Repairs', 'route' => 'maintenance.index', 'also' => ['maintenance.*'], 'icon' => 'wrench-screwdriver'],
         ['group' => 'Work', 'label' => 'Unpaid rent', 'route' => 'caretaker.unpaid', 'icon' => 'exclamation-circle'],
         ['group' => 'Work', 'label' => 'Record cash', 'route' => 'payments.create', 'icon' => 'wallet'],
+        ['group' => 'Work', 'label' => 'Viewing requests', 'route' => 'enquiries.index', 'icon' => 'chat-bubble-left-right'],
     ],
 
     'tenant' => [

@@ -4,13 +4,17 @@ use App\Http\Controllers\AccountPagesController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\ListingController as AdminListingController;
 use App\Http\Controllers\Admin\PartnerController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EnquiryController;
+use App\Http\Controllers\HouseController;
 use App\Http\Controllers\Landlord\CaretakerController;
 use App\Http\Controllers\Landlord\InvoiceController;
+use App\Http\Controllers\Landlord\ListingController;
 use App\Http\Controllers\Landlord\SettingsController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NoticeController;
@@ -75,6 +79,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/audit-log', [AuditLogController::class, 'landlord'])->name('audit');
         Route::get('/analytics', [AnalyticsController::class, 'landlord'])->name('analytics');
 
+        Route::get('/listings', [ListingController::class, 'index'])->name('listings');
+        Route::put('/listings/properties/{property}', [ListingController::class, 'update'])->whereNumber('property')->name('listings.update');
+        Route::post('/listings/properties/{property}/photos', [ListingController::class, 'photos'])->whereNumber('property')->name('listings.photos');
+        Route::post('/listings/properties/{property}/visit', [ListingController::class, 'requestVisit'])->whereNumber('property')->name('listings.visit');
+        Route::post('/listings/photos/{photo}/cover', [ListingController::class, 'cover'])->whereNumber('photo')->name('listings.photos.cover');
+        Route::delete('/listings/photos/{photo}', [ListingController::class, 'deletePhoto'])->whereNumber('photo')->name('listings.photos.destroy');
+        Route::post('/listings/units/{unit}/toggle', [ListingController::class, 'toggleUnit'])->whereNumber('unit')->name('listings.unit');
+
         Route::get('/qr-codes', [QrCodeController::class, 'index'])->name('qr');
         Route::get('/qr-codes/{property}/print', [QrCodeController::class, 'print'])->whereNumber('property')->name('qr.print');
         Route::post('/qr-codes/units/{unit}/reset', [QrCodeController::class, 'resetUnit'])->whereNumber('unit')->name('qr.reset-unit');
@@ -133,6 +145,9 @@ Route::middleware('auth')->group(function () {
 
     // Landlord, or caretaker with "Can record cash"
     Route::middleware('role:landlord,caretaker')->group(function () {
+        Route::get('/viewing-requests', [EnquiryController::class, 'index'])->name('enquiries.index');
+        Route::put('/viewing-requests/{enquiry}', [EnquiryController::class, 'update'])->whereNumber('enquiry')->name('enquiries.update');
+
         Route::post('/invoices/{invoice}/remind', [AccountPagesController::class, 'remind'])->whereNumber('invoice')->name('invoices.remind');
         Route::get('/payments/record', [PaymentController::class, 'create'])->name('payments.create');
         Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
@@ -172,6 +187,22 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('admin')->name('admin.')->middleware('platform.admin')->group(function () {
+        Route::get('/listings', [AdminListingController::class, 'index'])->name('listings');
+        Route::post('/listings/units/{unit}/hide', [AdminListingController::class, 'hideUnit'])->whereNumber('unit')->name('listings.units.hide');
+        Route::post('/listings/units/{unit}/show', [AdminListingController::class, 'showUnit'])->whereNumber('unit')->name('listings.units.show');
+        Route::post('/listings/units/{unit}/feature', [AdminListingController::class, 'feature'])->whereNumber('unit')->name('listings.units.feature');
+        Route::post('/listings/properties/{property}/hide', [AdminListingController::class, 'hideProperty'])->whereNumber('property')->name('listings.properties.hide');
+        Route::post('/listings/properties/{property}/show', [AdminListingController::class, 'showProperty'])->whereNumber('property')->name('listings.properties.show');
+        Route::post('/listings/properties/{property}/approve', [AdminListingController::class, 'approveProperty'])->whereNumber('property')->name('listings.properties.approve');
+        Route::post('/listings/areas', [AdminListingController::class, 'storeArea'])->name('listings.areas.store');
+        Route::put('/listings/areas/{area}', [AdminListingController::class, 'updateArea'])->whereNumber('area')->name('listings.areas.update');
+        Route::post('/listings/areas/{area}/toggle', [AdminListingController::class, 'toggleArea'])->whereNumber('area')->name('listings.areas.toggle');
+        Route::delete('/listings/areas/{area}', [AdminListingController::class, 'destroyArea'])->whereNumber('area')->name('listings.areas.destroy');
+        Route::post('/listings/reports/{report}', [AdminListingController::class, 'resolveReport'])->whereNumber('report')->name('listings.reports.resolve');
+        Route::post('/listings/visits', [AdminListingController::class, 'storeVisit'])->name('listings.visits.store');
+        Route::put('/listings/visits/{visit}', [AdminListingController::class, 'updateVisit'])->whereNumber('visit')->name('listings.visits.update');
+        Route::post('/listings/settings', [AdminListingController::class, 'settings'])->name('listings.settings');
+
         Route::get('/accounts', [AccountController::class, 'index'])->name('accounts');
         Route::get('/audit-log', [AuditLogController::class, 'admin'])->name('audit');
         Route::get('/analytics', [AnalyticsController::class, 'admin'])->name('analytics');
@@ -188,5 +219,12 @@ Route::middleware('auth')->group(function () {
 });
 
 // ---- Public QR pay pages (no login; amount due and Paybill details only) ----
+// ---- Public house listings (no login): only houses that are empty right now ----
+Route::get('/houses', [HouseController::class, 'index'])->middleware('throttle:120,1')->name('houses.index');
+Route::get('/houses/{key}', [HouseController::class, 'show'])->where('key', '[a-z0-9]{10}')->middleware('throttle:120,1')->name('houses.show');
+Route::post('/houses/{key}/viewing', [HouseController::class, 'enquire'])->where('key', '[a-z0-9]{10}')->middleware('throttle:6,10')->name('houses.enquire');
+Route::post('/houses/{key}/report', [HouseController::class, 'report'])->where('key', '[a-z0-9]{10}')->middleware('throttle:5,10')->name('houses.report');
+Route::get('/house-photos/{photo}', [HouseController::class, 'photo'])->whereNumber('photo')->name('houses.photo');
+
 Route::get('/pay/u/{token}', [PayController::class, 'unit'])->middleware('throttle:60,1')->name('pay.unit');
 Route::get('/pay/p/{token}', [PayController::class, 'property'])->middleware('throttle:30,1')->name('pay.property');

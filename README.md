@@ -219,6 +219,29 @@ move out. Each form lives once in `resources/views/forms` and is used by both it
   accounts, trial → paid conversion, churn, units on RentDesk. Charts use Chart.js from cdnjs.
 - The seeded admin (`admin@rentdesk.test` / `change-me-now`) must change that password at first login.
 
+## Listings: RentDesk Houses (done)
+
+Empty houses are listed automatically from live data and disappear the moment a tenant moves in.
+
+- **Public** (`/houses`, no login): search by area, type and max rent, sort by newest, cheapest or "near me". The house
+  page has a photo gallery, rent, deposit and garbage fee, amenities, a map (OpenStreetMap via Leaflet, no API key),
+  a Google Maps "Get directions" button and landmark directions, "Book a viewing" and "Something wrong with this
+  listing?". Tenants on notice show "Available from [date]". No tenant details are ever shown. In "approximate"
+  mode the exact pin is never sent to the browser.
+- **What's public** (`ListingService::publicQuery()`): no active lease, the landlord's switches on for the property
+  and unit, not hidden by the admin, approved (if approval is on), area open, account paid or on trial, and someone
+  in the account active within the stale window (default 30 days).
+- **Landlord > Listings**: status per property, a checklist of what's missing, location and details (area or a new
+  estate, map pin with "Use my location", directions, exact/approximate, description, amenities), photos per unit
+  type plus property photos, a per-unit switch, and "ask the RentDesk team for a setup visit".
+  **Viewing requests** (landlords and caretakers): call or WhatsApp buttons and status; new requests are sent by SMS.
+- **Admin > Listings control**: KPIs; every empty house with filters (live, not public and why, not approved,
+  quality flags, hidden); hide or unhide a house or a whole property with a reason the landlord sees; approve;
+  feature until a date; areas (open or close, add, edit); reports from house hunters (hide listing, resolve,
+  dismiss); setup visits (date, who, set-up/shoot/pin done); rules (approval on or off, stale days); and a warning
+  for landlords not answering house hunters.
+- Photos are stored privately and served by `/house-photos/{id}`, so no `storage:link` is needed.
+
 ## Next
 
 Automatic M-Pesa (Daraja STK push on the pay page, Paybill confirmations) and online renewal, when you're ready.

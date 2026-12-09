@@ -60,6 +60,7 @@
                     <span class="text-lg font-semibold tracking-tight">RentDesk</span>
                 </a>
                 <nav class="flex items-center gap-1 text-sm text-white/85">
+                    <a href="{{ route('houses.index') }}" class="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white">Find a house</a>
                     <a href="{{ route('register') }}" class="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white {{ request()->routeIs('register') ? 'bg-white/15 text-white' : '' }}">Free trial</a>
                     <a href="{{ route('login') }}" class="rounded-full px-3 py-1.5 transition hover:bg-white/10 hover:text-white {{ request()->routeIs('login*') ? 'bg-white/15 text-white' : '' }}">Log in</a>
                 </nav>

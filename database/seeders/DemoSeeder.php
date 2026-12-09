@@ -50,8 +50,14 @@ class DemoSeeder extends Seeder
             'permissions' => ['add_tenants' => false, 'record_cash' => true]]);
 
         app(CurrentAccount::class)->runAs($account, function () use ($account, $peter, $jane) {
-            $sun = Property::create(['name' => 'Sunrise Apartments', 'code_prefix' => 'SUN', 'location' => 'Kasarani, Nairobi', 'water_rate_cents' => 15000, 'missing_reading_rule' => 'average']);
-            $kij = Property::create(['name' => 'Kijani Court', 'code_prefix' => 'KIJ', 'location' => 'Ruaka, Kiambu', 'water_rate_cents' => 12000]);
+            // Areas for the public listings (Kasarani open, Ruaka still closed)
+            $kasarani = \App\Models\Area::firstOrCreate(['name' => 'Kasarani'], ['town' => 'Nairobi', 'is_live' => true]);
+            $ruaka = \App\Models\Area::firstOrCreate(['name' => 'Ruaka'], ['town' => 'Kiambu', 'is_live' => false]);
+
+            $sun = Property::create(['name' => 'Sunrise Apartments', 'code_prefix' => 'SUN', 'location' => 'Kasarani, Nairobi', 'water_rate_cents' => 15000, 'missing_reading_rule' => 'average',
+                'area_id' => $kasarani->id, 'lat' => -1.2219, 'lng' => 36.8971, 'directions' => 'Behind Kasarani stage, blue gate next to the chemist',
+                'listing_description' => 'Quiet, secure compound with borehole water and a caretaker on site.', 'amenities' => ['Borehole', 'Parking', 'CCTV', 'Near main road']]);
+            $kij = Property::create(['name' => 'Kijani Court', 'code_prefix' => 'KIJ', 'location' => 'Ruaka, Kiambu', 'water_rate_cents' => 12000, 'area_id' => $ruaka->id]);
             $peter->caretakerProperties()->attach([$sun->id, $kij->id]);
 
             // [property, label, type, rent, garbage, tenant name, phone, previous reading, current reading or null, paid in full?]

@@ -19,8 +19,18 @@ class Unit extends Model
 
     protected $fillable = [
         'property_id', 'unit_type_id', 'label', 'floor', 'type', 'rent_cents', 'garbage_fee_cents',
-        'deposit_cents', 'meter_no', 'status',
+        'deposit_cents', 'meter_no', 'status', 'listing_enabled',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'listing_enabled' => 'boolean',
+            'listed_since' => 'datetime',
+            'admin_hidden_at' => 'datetime',
+            'featured_until' => 'datetime',
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -28,6 +38,17 @@ class Unit extends Model
             $unit->label = strtoupper(trim($unit->label));
             $unit->code ??= $unit->property->code_prefix.'-'.str_replace(' ', '', $unit->label);
             $unit->pay_token ??= Str::random(20);
+            $unit->listing_key ??= Str::lower(Str::random(10));
+            if (($unit->status ?? 'vacant') === 'vacant') {
+                $unit->listed_since ??= now();
+            }
+        });
+
+        // Listing clock: starts when the unit becomes empty, stops when someone moves in.
+        static::updating(function (Unit $unit) {
+            if ($unit->isDirty('status')) {
+                $unit->listed_since = $unit->status === 'vacant' ? now() : null;
+            }
         });
     }
 
@@ -65,6 +86,16 @@ class Unit extends Model
     public function resetPayToken(): void
     {
         $this->forceFill(['pay_token' => Str::random(20)])->save();
+    }
+
+    public function listingPhotos(): HasMany
+    {
+        return $this->hasMany(ListingPhoto::class, 'unit_type_id', 'unit_type_id');
+    }
+
+    public function listingUrl(): string
+    {
+        return route('houses.show', $this->listing_key);
     }
 
     public function payUrl(): string

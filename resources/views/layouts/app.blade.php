@@ -38,6 +38,7 @@
             <flux:sidebar.group heading="Platform" class="grid">
                 <flux:sidebar.item icon="shield-check" :href="route('admin.accounts')" :current="request()->routeIs('admin.accounts*')">All accounts</flux:sidebar.item>
                 <flux:sidebar.item icon="presentation-chart-line" :href="route('admin.analytics')" :current="request()->routeIs('admin.analytics')">Platform analytics</flux:sidebar.item>
+                <flux:sidebar.item icon="home-modern" :href="route('admin.listings')" :current="request()->routeIs('admin.listings*')">Listings control</flux:sidebar.item>
                 <flux:sidebar.item icon="user-plus" :href="route('admin.partners')" :current="request()->routeIs('admin.partners*')">Referral partners</flux:sidebar.item>
                 <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.audit')" :current="request()->routeIs('admin.audit')">Audit log</flux:sidebar.item>
             </flux:sidebar.group>
