@@ -9,10 +9,6 @@
     $role = $currentRole ?? null;
     $menu = collect(config('navigation.'.($role?->value ?? 'none'), []))->groupBy('group');
     $workspaceCount = $user->memberships()->count();
-    // Bottom tabs on phones: the role's tabs, or the platform tabs on admin pages / for an admin with no account
-    $tabs = collect(config('navigation.mobile.'.(
-        request()->routeIs('admin.*') || ! $role ? ($user->is_platform_admin ? 'admin' : 'none') : $role->value
-    ), []))->take(4);
 @endphp
 
 <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
@@ -90,16 +86,9 @@
     </flux:dropdown>
 </flux:sidebar>
 
-{{-- Phones: slim app bar (logo + profile). The menu opens from "More" in the bottom tab bar. --}}
-<flux:header class="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/90 backdrop-blur pt-[env(safe-area-inset-top)] lg:hidden dark:border-zinc-700 dark:bg-zinc-900/90">
-    <flux:sidebar.toggle class="hidden" data-rd-menu-toggle icon="bars-2" inset="left" />
-    <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2">
-        <x-app-logo-icon class="size-8 rounded-lg" />
-        <span class="min-w-0">
-            <span class="block text-sm leading-tight font-semibold text-zinc-900 dark:text-white">RentDesk</span>
-            @if ($currentAccount ?? null)<span class="block truncate text-[11px] leading-tight text-zinc-500">{{ $currentAccount->name }}</span>@endif
-        </span>
-    </a>
+{{-- Phones: top bar with menu button and profile --}}
+<flux:header class="lg:hidden">
+    <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
     <flux:spacer />
     <flux:dropdown position="top" align="end">
         <flux:profile :initials="$user->initials()" icon-trailing="chevron-down" />
@@ -126,7 +115,7 @@
     </flux:dropdown>
 </flux:header>
 
-<flux:main class="max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]">
+<flux:main>
     @if (($currentAccount ?? null)?->status === 'trial' && $currentAccount->trial_ends_at)
         <div class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-900/20 dark:text-amber-200">
             <flux:icon.sparkles variant="mini" />
@@ -144,29 +133,6 @@
 
     @yield('content')
 </flux:main>
-
-{{-- Phones: bottom tab bar, like an app --}}
-<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,.12)] backdrop-blur-lg lg:hidden dark:border-zinc-700 dark:bg-zinc-900/95" aria-label="Main">
-    <div class="mx-auto grid max-w-lg" style="grid-template-columns: repeat({{ $tabs->count() + 1 }}, minmax(0, 1fr))">
-        @foreach ($tabs as $tab)
-            @php $active = request()->routeIs($tab['route'], ...($tab['also'] ?? [])); @endphp
-            <a href="{{ route($tab['route']) }}" @if ($active) aria-current="page" @endif
-               class="group flex flex-col items-center gap-1 pt-2 pb-2.5 text-[11px] font-medium transition active:scale-95 {{ $active ? 'text-zinc-900 dark:text-white' : 'text-zinc-500 dark:text-zinc-400' }}">
-                <span class="flex h-8 w-14 items-center justify-center rounded-full transition {{ $active ? 'bg-zinc-900/[.07] dark:bg-white/10' : 'group-hover:bg-zinc-900/[.04]' }}">
-                    <flux:icon :name="$tab['icon']" :variant="$active ? 'solid' : 'outline'" class="size-6" />
-                </span>
-                <span class="truncate">{{ $tab['label'] }}</span>
-            </a>
-        @endforeach
-        <button type="button" onclick="document.querySelector('[data-rd-menu-toggle]')?.click()"
-                class="group flex flex-col items-center gap-1 pt-2 pb-2.5 text-[11px] font-medium text-zinc-500 transition active:scale-95 dark:text-zinc-400">
-            <span class="flex h-8 w-14 items-center justify-center rounded-full group-hover:bg-zinc-900/[.04]">
-                <flux:icon.squares-2x2 class="size-6" />
-            </span>
-            <span>More</span>
-        </button>
-    </div>
-</nav>
 
 {{-- Modals: open one pre-filled (openModal('move-in', {unit_id: 5})), and reopen it if the form came back with errors --}}
 <script>

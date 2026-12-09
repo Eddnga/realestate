@@ -44,33 +44,6 @@ return [
         ['group' => 'My home', 'label' => 'Repairs', 'route' => 'maintenance.index', 'also' => ['maintenance.*'], 'icon' => 'wrench-screwdriver'],
     ],
 
-    // Phones: the bottom tab bar (up to 4 tabs; a 5th "More" tab opens the full menu).
-    'mobile' => [
-        'landlord' => [
-            ['label' => 'Home', 'route' => 'landlord.dashboard', 'icon' => 'home'],
-            ['label' => 'Tenants', 'route' => 'tenants.index', 'also' => ['tenants.*'], 'icon' => 'users'],
-            ['label' => 'Payments', 'route' => 'payments.index', 'also' => ['payments.*', 'invoices.*'], 'icon' => 'banknotes'],
-            ['label' => 'Listings', 'route' => 'landlord.listings', 'also' => ['enquiries.*'], 'icon' => 'home-modern'],
-        ],
-        'caretaker' => [
-            ['label' => 'Home', 'route' => 'caretaker.dashboard', 'icon' => 'home'],
-            ['label' => 'Water', 'route' => 'water.index', 'icon' => 'beaker'],
-            ['label' => 'Repairs', 'route' => 'maintenance.index', 'also' => ['maintenance.*'], 'icon' => 'wrench-screwdriver'],
-            ['label' => 'Unpaid', 'route' => 'caretaker.unpaid', 'icon' => 'exclamation-circle'],
-        ],
-        'tenant' => [
-            ['label' => 'My rent', 'route' => 'tenant.dashboard', 'icon' => 'home'],
-            ['label' => 'Receipts', 'route' => 'tenant.payments', 'icon' => 'receipt-percent'],
-            ['label' => 'Repairs', 'route' => 'maintenance.index', 'also' => ['maintenance.*'], 'icon' => 'wrench-screwdriver'],
-        ],
-        'admin' => [
-            ['label' => 'Accounts', 'route' => 'admin.accounts', 'also' => ['admin.accounts*'], 'icon' => 'shield-check'],
-            ['label' => 'Listings', 'route' => 'admin.listings', 'also' => ['admin.listings*'], 'icon' => 'home-modern'],
-            ['label' => 'Analytics', 'route' => 'admin.analytics', 'icon' => 'presentation-chart-line'],
-            ['label' => 'Partners', 'route' => 'admin.partners', 'also' => ['admin.partners*'], 'icon' => 'user-plus'],
-        ],
-    ],
-
     // What each coming module does, and the build stage that brings it.
     'soon' => [
         'reports' => ['Reports', 6, 'Rent roll, arrears, payments and statements, exported to PDF or Excel.'],
