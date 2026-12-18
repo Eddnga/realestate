@@ -177,6 +177,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{tenant}', [TenantController::class, 'show'])->whereNumber('tenant')->name('show');
         Route::get('/{tenant}/documents/{index}', [TenantController::class, 'document'])->whereNumber(['tenant', 'index'])->name('document');
         Route::post('/leases/{lease}/move-out', [TenantController::class, 'moveOut'])->whereNumber('lease')->name('move-out');
+        Route::post('/leases/{lease}/deposit', [TenantController::class, 'deposit'])->whereNumber('lease')->name('deposit');
     });
 
     Route::prefix('caretaker')->name('caretaker.')->middleware('role:caretaker')->group(function () {

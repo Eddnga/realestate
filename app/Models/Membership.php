@@ -43,7 +43,7 @@ class Membership extends Pivot
         return Role::from($this->role);
     }
 
-    /** Caretaker switches set by the landlord: add_tenants, record_cash. Landlords can do everything. */
+    /** Caretaker switches set by the landlord: add_tenants, move_out, record_cash. Landlords can do everything. */
     public function can(string $permission): bool
     {
         if ($this->roleEnum() === Role::Landlord) {

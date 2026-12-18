@@ -36,7 +36,7 @@
             <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
                 <div class="mb-3 flex items-center justify-between">
                     <flux:heading size="lg">Lease</flux:heading>
-                    @if ($current && $isLandlord)
+                    @if ($current && $canMoveOut)
                         <flux:modal.trigger name="move-out">
                             <flux:button size="sm" icon="arrow-right-start-on-rectangle">Move out</flux:button>
                         </flux:modal.trigger>
@@ -89,7 +89,19 @@
                     @foreach ($past as $l)
                         <div class="flex items-center justify-between border-t border-zinc-200 py-2 text-sm first:border-t-0 dark:border-zinc-700">
                             <div><div class="font-medium">{{ $l->unit->code }}</div><div class="text-xs text-zinc-500">{{ $l->start_date->format('M Y') }} – {{ $l->end_date?->format('M Y') }}{{ $l->move_out_note ? ' · '.$l->move_out_note : '' }}</div></div>
-                            <div class="text-right text-xs text-zinc-500">Deposit refunded<div class="text-sm font-semibold text-zinc-900 dark:text-white">{{ $l->deposit_refund_cents !== null ? Money::format($l->deposit_refund_cents) : '—' }}</div></div>
+                            <div class="text-right text-xs text-zinc-500">Deposit refunded
+                                @if ($l->deposit_refund_cents !== null)
+                                    <div class="text-sm font-semibold text-zinc-900 dark:text-white">{{ Money::format($l->deposit_refund_cents) }}</div>
+                                @elseif ($isLandlord && $l->deposit_cents > 0)
+                                    <form method="POST" action="{{ route('tenants.deposit', $l->id) }}" class="mt-1 flex items-center gap-1">@csrf
+                                        <input type="number" name="deposit_refund" min="0" max="{{ $l->deposit_cents / 100 }}" step="1" placeholder="of {{ Money::format($l->deposit_cents, false) }}" required
+                                            class="w-28 rounded-md border-zinc-200 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-800" aria-label="Deposit refunded">
+                                        <flux:button size="xs" type="submit">Save</flux:button>
+                                    </form>
+                                @else
+                                    <div class="text-sm font-semibold text-amber-600">Not settled yet</div>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -137,7 +149,7 @@
     </div>
 </div>
 
-@if ($current && $isLandlord)
+@if ($current && $canMoveOut)
     <flux:modal name="move-out" class="w-full max-w-md">
         <form method="POST" action="{{ route('tenants.move-out', $current->id) }}" class="flex flex-col gap-5">
             @csrf
@@ -148,8 +160,12 @@
             </div>
             <flux:input name="end_date" type="date" label="Move-out date" :value="old('end_date', now()->toDateString())" required />
             <flux:input name="closing_reading" type="number" min="0" label="Final water meter reading" :value="old('closing_reading')" />
-            <flux:input name="deposit_refund" type="number" min="0" step="1" label="Deposit refunded (KES)"
-                        description="Deposit held: {{ Money::format($current->deposit_cents) }}. Subtract any damage or unpaid rent." :value="old('deposit_refund')" />
+            @if ($isLandlord)
+                <flux:input name="deposit_refund" type="number" min="0" step="1" label="Deposit refunded ({{ \App\Support\Market::get('currency') }})"
+                            description="Deposit held: {{ Money::format($current->deposit_cents) }}. Subtract any damage or unpaid rent. Leave empty to settle later." :value="old('deposit_refund')" />
+            @else
+                <flux:text class="text-sm">The deposit ({{ Money::format($current->deposit_cents) }}) is settled by the landlord. They'll get an SMS that the tenant moved out. Note any damage below.</flux:text>
+            @endif
             <flux:textarea name="note" label="Note (optional)" rows="2" placeholder="e.g. KES 2,000 kept for a broken window">{{ old('note') }}</flux:textarea>
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button variant="ghost">Cancel</flux:button></flux:modal.close>

@@ -51,6 +51,7 @@
 
                         <div class="mt-4 flex flex-wrap gap-5 text-sm">
                             <label class="flex items-center gap-2"><input type="checkbox" name="add_tenants" value="1" class="accent-zinc-800 dark:accent-[#ffd84a]" @checked($m->permissions['add_tenants'] ?? false)> Can add tenants</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" name="move_out" value="1" class="accent-zinc-800 dark:accent-[#ffd84a]" @checked($m->permissions['move_out'] ?? false)> Can move tenants out</label>
                             <label class="flex items-center gap-2"><input type="checkbox" name="record_cash" value="1" class="accent-zinc-800 dark:accent-[#ffd84a]" @checked($m->permissions['record_cash'] ?? false)> Can record cash (you approve)</label>
                         </div>
                     </form>
@@ -92,6 +93,7 @@
             @endforeach
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="add_tenants" value="1" class="accent-zinc-800 dark:accent-[#ffd84a]"> Can add tenants</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="move_out" value="1" class="accent-zinc-800 dark:accent-[#ffd84a]"> Can move tenants out (you settle the deposit)</label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="record_cash" value="1" class="accent-zinc-800 dark:accent-[#ffd84a]"> Can record cash (you approve)</label>
         <div class="flex justify-end gap-2">
             <flux:modal.close><flux:button variant="ghost">Cancel</flux:button></flux:modal.close>

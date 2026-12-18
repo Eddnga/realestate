@@ -48,6 +48,7 @@ class CaretakerController extends Controller
             'property_ids' => ['array'],
             'property_ids.*' => ['integer'],
             'add_tenants' => ['boolean'],
+            'move_out' => ['boolean'],
             'record_cash' => ['boolean'],
             'password' => ['required', 'string', Password::min(8)],
         ], ['phone.regex' => 'Enter a Kenyan mobile number, e.g. 0712 345 678.']);
@@ -69,6 +70,7 @@ class CaretakerController extends Controller
                 [
                     'permissions' => [
                         'add_tenants' => $request->boolean('add_tenants'),
+                        'move_out' => $request->boolean('move_out'),
                         'record_cash' => $request->boolean('record_cash'),
                     ],
                     'invited_at' => now(),
@@ -134,6 +136,7 @@ class CaretakerController extends Controller
 
         $m->update(['permissions' => [
             'add_tenants' => $request->boolean('add_tenants'),
+            'move_out' => $request->boolean('move_out'),
             'record_cash' => $request->boolean('record_cash'),
         ]]);
         $this->syncProperties($m->user, $request->input('property_ids', []));

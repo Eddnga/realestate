@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\SmsSender;
 use App\Actions\Leasing\MoveInTenant;
 use App\Actions\Leasing\MoveOutTenant;
 use App\Enums\Role;
 use App\Models\Invoice;
 use App\Models\Lease;
+use App\Models\Membership;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\Tenant;
@@ -156,14 +158,24 @@ class TenantController extends Controller
             'payments' => Payment::whereIn('lease_id', $leaseIds)->latest('paid_at')->limit(12)->get(),
             'balance' => (int) Invoice::whereIn('lease_id', $leaseIds)->whereNotIn('status', ['void', 'draft'])->sum('balance_cents'),
             'isLandlord' => $this->current->is(Role::Landlord),
+            'canMoveOut' => $this->canMoveOut(),
         ]);
     }
 
-    public function moveOut(Request $request, int $lease, MoveOutTenant $moveOut): RedirectResponse
+    public function moveOut(Request $request, int $lease, MoveOutTenant $moveOut, SmsSender $sms): RedirectResponse
     {
-        abort_unless($this->current->is(Role::Landlord), 403);
+        abort_unless($this->canMoveOut(), 403, 'Your landlord hasn\'t allowed caretakers to move tenants out.');
+        $isLandlord = $this->current->is(Role::Landlord);
+        $ids = $this->propertyIds($request);
 
-        $lease = Lease::with('unit', 'tenant.user')->whereIn('status', ['active', 'notice'])->findOrFail($lease);
+        $lease = Lease::with('unit', 'tenant.user')->whereIn('status', ['active', 'notice'])
+            ->when($ids !== null, fn ($q) => $q->whereHas('unit', fn ($u) => $u->whereIn('property_id', $ids)))
+            ->findOrFail($lease);
+
+        // The deposit is the landlord's decision: a caretaker's move-out leaves it for the landlord to settle
+        if (! $isLandlord) {
+            $request->request->remove('deposit_refund');
+        }
 
         $data = $request->validate([
             'end_date' => ['required', 'date', 'after_or_equal:'.$lease->start_date->toDateString()],
@@ -183,8 +195,47 @@ class TenantController extends Controller
             $data['note'] ?? null,
         );
 
+        if (! $isLandlord) {
+            $by = $request->user()->name;
+            $reading = isset($data['closing_reading']) ? " Final water reading: {$data['closing_reading']}." : '';
+            $landlords = Membership::where('account_id', $this->current->id())->where('role', Role::Landlord->value)->with('user:id,phone')->get();
+            foreach ($landlords as $m) {
+                if ($m->user?->phone) {
+                    $sms->send($m->user->phone, "RentDesk: {$by} moved {$lease->tenant->user->name} out of {$lease->unit->code} on "
+                        .\Carbon\Carbon::parse($data['end_date'])->format('j M').".{$reading} Settle the deposit in RentDesk.", $this->current->id(), 'move_out');
+                }
+            }
+        }
+
         return redirect()->route('tenants.show', $lease->tenant_id)
-            ->with('status', "{$lease->tenant->user->name} moved out of {$lease->unit->code}. The unit is vacant and its QR link was reset.");
+            ->with('status', "{$lease->tenant->user->name} moved out of {$lease->unit->code}. The unit is vacant and its QR link was reset."
+                .($isLandlord ? '' : ' The landlord has been told and will settle the deposit.'));
+    }
+
+    /** Landlord records the deposit refund after a move-out (e.g. one a caretaker did). */
+    public function deposit(Request $request, int $lease): RedirectResponse
+    {
+        abort_unless($this->current->is(Role::Landlord), 403);
+        $lease = Lease::with('tenant.user', 'unit')->where('status', 'ended')->findOrFail($lease);
+        $data = $request->validate([
+            'deposit_refund' => ['required', 'numeric', 'min:0', 'max:'.($lease->deposit_cents / 100)],
+            'note' => ['nullable', 'string', 'max:255'],
+        ], ['deposit_refund.max' => 'The refund can\'t be more than the deposit ('.Money::format($lease->deposit_cents).').']);
+
+        $lease->update([
+            'deposit_refund_cents' => Money::toCents($data['deposit_refund']),
+            'move_out_note' => trim(($lease->move_out_note ? $lease->move_out_note.' · ' : '').($data['note'] ?? '')) ?: $lease->move_out_note,
+        ]);
+
+        return back()->with('status', 'Deposit refund of '.Money::format($lease->deposit_refund_cents)." recorded for {$lease->tenant->user->name}.");
+    }
+
+    private function canMoveOut(): bool
+    {
+        $membership = view()->shared('currentMembership');
+
+        return $this->current->is(Role::Landlord)
+            || ($this->current->is(Role::Caretaker) && $membership?->can('move_out'));
     }
 
     public function document(Request $request, int $tenant, int $index): StreamedResponse
