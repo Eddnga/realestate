@@ -26,8 +26,8 @@ use Illuminate\Database\Seeder;
  * The same sample data as the clickable prototype, for local testing only.
  * Logins (password "password"):
  *   Landlord  Jane Muthoni   0711 000 001
- *   Caretaker Peter Otieno   0711 000 002  (phone OTP; code appears in storage/logs/laravel.log)
- *   Tenant    Mary Wanjiku   0722 553 908  (phone OTP)
+ *   Caretaker Peter Otieno   0711 000 002
+ *   Tenant    Mary Wanjiku   0722 553 908
  */
 class DemoSeeder extends Seeder
 {
@@ -104,7 +104,8 @@ class DemoSeeder extends Seeder
                     continue;
                 }
 
-                $user = User::create(['name' => $name, 'phone' => $phone]);
+                // Mary is the sample tenant who can log in with a password (others use SMS codes)
+                $user = User::create(['name' => $name, 'phone' => $phone] + ($phone === '254722553908' ? ['password' => 'password'] : []));
                 Membership::create(['account_id' => $account->id, 'user_id' => $user->id, 'role' => Role::Tenant->value]);
                 $tenant = Tenant::create(['user_id' => $user->id]);
                 $lease = Lease::create([
