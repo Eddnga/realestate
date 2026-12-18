@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-/** All money is stored as integer KES cents. */
+/** All money is stored as integer cents of the install's currency (KES in Kenya, ZMW in Zambia: see config/market.php). */
 class Money
 {
     public static function toCents(string|int|float|null $kes): int
@@ -19,6 +19,6 @@ class Money
         $kes = $cents / 100;
         $text = number_format($kes, fmod($kes, 1.0) === 0.0 ? 0 : 2);
 
-        return $withCurrency ? 'KES '.$text : $text;
+        return $withCurrency ? Market::get('currency_prefix', 'KES ').$text : $text;
     }
 }

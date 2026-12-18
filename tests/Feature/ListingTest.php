@@ -74,6 +74,22 @@ class ListingTest extends TestCase
         $this->get($this->occupied->fresh()->listingUrl())->assertNotFound();
     }
 
+    public function test_landing_page_shows_live_empty_houses_and_plans(): void
+    {
+        \App\Models\Plan::create(['name' => 'Growth', 'slug' => 'growth', 'max_units' => 50, 'price_cents' => 350000]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Rent collected.')
+            ->assertSee('1 house empty right now')
+            ->assertSee($this->vacant->listingUrl(), false)
+            ->assertDontSee($this->occupied->listingUrl(), false)
+            ->assertSee('Most popular')
+            ->assertSee('KES 3,500');
+
+        config(['market.current' => 'zm']);
+        $this->get('/')->assertOk()->assertSee('K3,500')->assertSee('MTN MoMo');
+    }
+
     public function test_saved_houses_list_shows_only_saved_ones_that_are_still_empty(): void
     {
         $key = $this->vacant->listing_key;

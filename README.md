@@ -245,6 +245,16 @@ Empty houses are listed automatically from live data and disappear the moment a 
   password "password") with 5 properties in Kilimani, Parklands, Rongai, Kahawa Sukari and Syokimau: 14 empty houses,
   3 on notice, photos, pins and a few viewing requests. It also runs with `db:seed` locally. Sample data only.
 
+## Landing page and countries (done)
+
+- `/` is the public home page: hero, live empty houses (with area search and chips), features, how listings work,
+  the setup visit, pricing from the plans table, FAQ. Signed-in users get a "Dashboard" button.
+- **One codebase, one install per country.** Set `RENTDESK_MARKET=ke` (Kenya) or `zm` (Zambia) in each host's `.env`,
+  e.g. `ke.rentdesk…` and `zm.rentdesk…` with their own databases. `config/market.php` holds the currency
+  (KES / K), mobile money names and examples; `Money::format()` and the public pages read it.
+  Still Kenya-only, to do before a Zambian launch: phone numbers (`Phone` assumes 254…), M-Pesa/Daraja payments,
+  Africa's Talking settings and plan prices in kwacha. A combined cross-country admin view is planned.
+
 ## Next
 
 Automatic M-Pesa (Daraja STK push on the pay page, Paybill confirmations) and online renewal, when you're ready.

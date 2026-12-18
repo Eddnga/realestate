@@ -55,7 +55,7 @@
 
             {{-- Top bar: one line on every screen. On phones "Free trial" moves into the card and the house link shortens. --}}
             <header class="relative z-10 flex items-center justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6 md:px-10 md:pt-7">
-                <a href="{{ route('login') }}" class="flex shrink-0 items-center gap-2.5 text-white">
+                <a href="{{ route('landing') }}" class="flex shrink-0 items-center gap-2.5 text-white">
                     <x-app-logo-icon class="size-9 rounded-xl shadow-lg shadow-black/10" />
                     <span class="text-lg font-semibold tracking-tight">RentDesk</span>
                 </a>

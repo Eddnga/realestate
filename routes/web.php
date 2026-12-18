@@ -30,7 +30,8 @@ use App\Http\Controllers\TenantController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/login');
+// Public home page: what RentDesk does, plus the houses that are empty right now
+Route::get('/', \App\Http\Controllers\LandingController::class)->name('landing');
 
 // ---- Guests ----
 Route::middleware('guest')->group(function () {
